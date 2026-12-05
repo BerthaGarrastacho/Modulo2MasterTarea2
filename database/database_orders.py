@@ -39,7 +39,20 @@ def post_products_to_order(myphBD: DatabaseConnection, order_id: int, products):
         cursor.close()
 
 
-# def get_product_by_id(myphBD: DatabaseConnection, id: int):
-#     mydbConnection = myphBD.get_db_connection()
-#     cursor = mydbConnection.cursor(dictionary=True)
+def get_order_by_id(myphBD: DatabaseConnection, order_id: int):
+    cursor = myphBD.get_db_connection().cursor(dictionary=True)
+    try:
+        cursor.execute("""
+            SELECT o.id, o.client, o.facturation_date, o.payment_confirmed,
+                op.product_id, p.name, p.price, op.units
+            FROM orders o
+            LEFT JOIN order_products op ON op.order_id = o.id
+            LEFT JOIN products p ON p.id = op.product_id
+            WHERE o.id = %s
+            ORDER BY p.id;
+        """, (order_id,))
+        return cursor.fetchall()
+    finally:
+        cursor.close()
+
 

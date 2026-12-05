@@ -14,9 +14,9 @@ def get_products():
 def post_add_products(id: int, body: AddProductsToOrder):
     return order_service.add_products_to_order(myphBD, id, body.products)
 
-# @router.get("/order/{id}")
-# def get_order_by_id(id : int):
-#     return PlainTextResponse(f'order by id: {id}')
+@router.get("/order/{id}")
+def get_order_by_id(id : int):
+    return order_service.get_order_by_id(myphBD, id)
 
 # @router.post("/orders")
 # def post_order(order: Order):
