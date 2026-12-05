@@ -20,7 +20,7 @@ class DatabaseConnection:
             )
         self.mydb = None
 
-    async def get_db_connection(self):
+    def get_db_connection(self):
         if self.mydb is None:
             self.mydb = mysql.connector.connect(
                 host=os.environ["DB_HOST"],
