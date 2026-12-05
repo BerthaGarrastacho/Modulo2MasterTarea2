@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Proyecto: datos locales de MySQL (Docker) y claves privadas
+.db/
+*.pem
+
+# macOS
+.DS_Store
+
+# JetBrains (DataGrip / PyCharm)
+.idea/

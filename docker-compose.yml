@@ -1,0 +1,24 @@
+services:
+  db:
+    image: mysql:latest
+    container_name: store-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: 123
+      MYSQL_DATABASE: store-ph
+      MYSQL_USER: mysql
+      MYSQL_PASSWORD: admin
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./.db:/var/lib/mysql
+
+volumes:
+  mysql_data:
+
+# To Start
+# docker compose up -d
+# To Stop
+# docker compose down
+# Status
+# docker ps -a
