@@ -24,3 +24,6 @@ class ProductToAdd(BaseModel):
 
 class AddProductsToOrder(BaseModel):
     products: List[ProductToAdd] = Field(min_length=1)
+
+class ProductIdsToRemove(BaseModel):
+    products: List[int] = Field(min_length=1)

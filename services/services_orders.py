@@ -2,6 +2,7 @@ from config.connections import DatabaseConnection
 from fastapi import HTTPException
 from database import database_orders
 from models.model_order import OrderCreate, OrderUpdate
+from typing import List
 
 
 def get_orders(myphBD: DatabaseConnection):
@@ -36,6 +37,24 @@ def add_products_to_order(myphBD: DatabaseConnection, order_id: int, products):
         "Productos agregados": [p.model_dump() for p in products],
     }
 
+def del_products_to_order(myphBD: DatabaseConnection, order_id: int, products: List[int]):
+    if not database_orders.order_exists(myphBD, order_id):
+        raise HTTPException(status_code=404, detail="Pedido no encontrado")
+
+    filas = database_orders.get_order_by_id(myphBD, order_id)
+    en_pedido = {fila["product_id"] for fila in filas if fila["product_id"] is not None}
+
+    eliminados = [p for p in products if p in en_pedido]
+    no_encontrados = [p for p in products if p not in en_pedido]
+
+    if eliminados:
+        database_orders.post_del_products_to_order(myphBD, order_id, eliminados)
+
+    return {
+        "message": "Proceso terminado",
+        "eliminados": eliminados,
+        "no_encontrados": no_encontrados,
+    }
 def get_order_by_id(myphBD: DatabaseConnection, id: int):
     if not database_orders.order_exists(myphBD, id):
         raise HTTPException(status_code=404, detail="Pedido no encontrado")

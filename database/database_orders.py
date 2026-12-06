@@ -1,3 +1,5 @@
+from typing import List
+
 from config.connections import DatabaseConnection
 from models.model_order import OrderCreate, OrderUpdate
 from datetime import datetime
@@ -36,6 +38,21 @@ def post_products_to_order(myphBD: DatabaseConnection, id: int, products):
             ON DUPLICATE KEY UPDATE units = units + VALUES(units)
         """, [(id, p.id_product, p.units) for p in products])
         conn.commit()
+    finally:
+        cursor.close()
+
+def post_del_products_to_order(myphBD: DatabaseConnection, id: int, products: List[int]):
+    conn = myphBD.get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.executemany("""
+            DELETE FROM order_products
+            WHERE order_id = %s AND product_id = %s
+        """, [(id, product_id) for product_id in products])
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         cursor.close()
 
