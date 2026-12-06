@@ -1,5 +1,4 @@
 from typing import List
-
 from config.connections import DatabaseConnection
 from models.model_order import OrderCreate, OrderUpdate
 from datetime import datetime

@@ -182,3 +182,7 @@ DELETE FROM orders WHERE id = %s;
 -- Si el producto no está en el pedido, no borra nada y tampoco da error.
 DELETE FROM order_products
 WHERE order_id = %s AND product_id = %s;
+
+-- Comprobar qué productos existen (antes de POST /order/add-products/{id}).
+-- En Python se genera un %s por cada id de la lista; los demás ids no existen.
+SELECT id FROM products WHERE id IN (%s, %s, %s);

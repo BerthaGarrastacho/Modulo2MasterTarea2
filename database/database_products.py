@@ -27,6 +27,16 @@ def get_product_by_id(myphBD: DatabaseConnection, id: int):
     finally:
         cursor.close()
 
+def get_existing_product_ids(myphBD: DatabaseConnection, ids):
+    mydbConnection = myphBD.get_db_connection()
+    cursor = mydbConnection.cursor()
+    try:
+        marcadores = ", ".join(["%s"] * len(ids))
+        cursor.execute(f"SELECT id FROM products WHERE id IN ({marcadores})", tuple(ids))
+        return {fila[0] for fila in cursor.fetchall()}
+    finally:
+        cursor.close()
+
 def post_new_product(myphBD: DatabaseConnection, producto: ProductCreate):
     mydbConnection = myphBD.get_db_connection()
     cursor = mydbConnection.cursor(dictionary=True)
@@ -56,7 +66,6 @@ def put_product_by_id(myphBD: DatabaseConnection, producto: ProductCreate, id: i
         return get_product_by_id(myphBD, id)
     finally:
         cursor.close()
-
 
 def delete_product_by_id(myphBD: DatabaseConnection, id: int):
     producto = get_product_by_id(myphBD, id)
