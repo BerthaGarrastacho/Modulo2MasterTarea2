@@ -1,5 +1,6 @@
 from config.connections import DatabaseConnection
-from typing import List
+from models.model_order import Order, OrderCreate
+from datetime import datetime
 
 def get_order_list(myphBD: DatabaseConnection):
     mydbConnection = myphBD.get_db_connection()
@@ -17,15 +18,15 @@ def get_order_list(myphBD: DatabaseConnection):
     finally:
         cursor.close()
 
-def order_exists(myphBD: DatabaseConnection, order_id: int) -> bool:
+def order_exists(myphBD: DatabaseConnection, id: int) -> bool:
     cursor = myphBD.get_db_connection().cursor(dictionary=True)
     try:
-        cursor.execute("SELECT 1 FROM orders WHERE id = %s", (order_id,))
+        cursor.execute("SELECT 1 FROM orders WHERE id = %s", (id,))
         return cursor.fetchone() is not None
     finally:
         cursor.close()
 
-def post_products_to_order(myphBD: DatabaseConnection, order_id: int, products):
+def post_products_to_order(myphBD: DatabaseConnection, id: int, products):
     conn = myphBD.get_db_connection()
     cursor = conn.cursor()
     try:
@@ -33,13 +34,12 @@ def post_products_to_order(myphBD: DatabaseConnection, order_id: int, products):
             INSERT INTO order_products (order_id, product_id, units)
             VALUES (%s, %s, %s)
             ON DUPLICATE KEY UPDATE units = units + VALUES(units)
-        """, [(order_id, p.id_product, p.units) for p in products])
+        """, [(id, p.id_product, p.units) for p in products])
         conn.commit()
     finally:
         cursor.close()
 
-
-def get_order_by_id(myphBD: DatabaseConnection, order_id: int):
+def get_order_by_id(myphBD: DatabaseConnection, id: int):
     cursor = myphBD.get_db_connection().cursor(dictionary=True)
     try:
         cursor.execute("""
@@ -50,9 +50,42 @@ def get_order_by_id(myphBD: DatabaseConnection, order_id: int):
             LEFT JOIN products p ON p.id = op.product_id
             WHERE o.id = %s
             ORDER BY p.id;
-        """, (order_id,))
+        """, (id,))
         return cursor.fetchall()
     finally:
         cursor.close()
 
+def post_new_order(myphBD: DatabaseConnection, order: OrderCreate):
+    conn = myphBD.get_db_connection()
+    cursor = conn.cursor()
+    try: 
+        cursor.execute("""
+            INSERT INTO orders (client, created_date, facturation_date, payment_confirmed)
+            VALUES (%s, %s, %s, %s)
+            """, (order.client, datetime.now(), datetime.now(), False))
+        order_id = cursor.lastrowid
+
+        conn.commit()
+        return order_id
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cursor.close()
+
+def put_order_by_id(myphBD: DatabaseConnection, id: int, order: Order):
+    cursor = myphBD.get_db_connection().cursor(dictionary=True)
+    try:
+            cursor.execute(""" """)
+            cursor.commit()
+    finally:
+        cursor.close()
+
+def delete_order_by_id(myphBD: DatabaseConnection, id: int):
+    cursor = myphBD.get_db_connection().cursor(dictionary=True)
+    try:
+            cursor.execute(""" """)
+            cursor.commit()
+    finally:
+        cursor.close()
 

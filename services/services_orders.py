@@ -1,6 +1,8 @@
 from config.connections import DatabaseConnection
 from fastapi import HTTPException
 from database import database_orders
+from models.model_order import OrderCreate, OrderUpdate
+
 
 def get_orders(myphBD: DatabaseConnection):
     pedidos = database_orders.get_order_list(myphBD)
@@ -34,10 +36,10 @@ def add_products_to_order(myphBD: DatabaseConnection, order_id: int, products):
         "Productos agregados": [p.model_dump() for p in products],
     }
 
-def get_order_by_id(myphBD: DatabaseConnection, orden_id: int):
-    if not database_orders.order_exists(myphBD, orden_id):
+def get_order_by_id(myphBD: DatabaseConnection, id: int):
+    if not database_orders.order_exists(myphBD, id):
         raise HTTPException(status_code=404, detail="Pedido no encontrado")
-    filas = database_orders.get_order_by_id(myphBD, orden_id)
+    filas = database_orders.get_order_by_id(myphBD, id)
     order = {
         "id": filas[0]["id"],
         "client": filas[0]["client"],
@@ -54,3 +56,24 @@ def get_order_by_id(myphBD: DatabaseConnection, orden_id: int):
                 "units": pedido["units"],
             })
     return order
+
+def add_new_order(myphBD: DatabaseConnection, order: OrderCreate):
+    order_id = database_orders.post_new_order(myphBD, order)
+    return get_order_by_id(myphBD, order_id)
+
+def update_order_by_id(myphBD, id: int, cambios: OrderUpdate):
+    if not database_orders.order_exists(myphBD, id):
+        raise HTTPException(status_code=404, detail="Pedido no encontrado")
+    datos = cambios.model_dump(exclude_unset=True)
+    if datos.get("payment_confirmed") is True:
+        pedido = database_orders.get_order_by_id(myphBD, id)
+        tiene_productos = any(fila["product_id"] is not None for fila in pedido)
+        if not tiene_productos:
+            raise HTTPException(status_code=409,
+                detail="No se puede confirmar un pedido sin productos")
+    return database_orders.put_order_by_id(myphBD, id, datos)
+
+def delete_order_by_id(myphBD: DatabaseConnection, id: int):
+    if not database_orders.order_exists(myphBD, id):
+        raise HTTPException(status_code=404, detail="Pedido no encontrado")
+    return database_orders.put_order_by_id(myphBD, id)

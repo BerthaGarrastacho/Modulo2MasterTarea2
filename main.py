@@ -1,7 +1,7 @@
 from fastapi import FastAPI
-from routers.home import router as home_router
-from routers.products import router as product_router
-from routers.orders import router as order_router
+from routers.routes_home import router as home_router
+from routers.routes_products import router as product_router
+from routers.routes_orders import router as order_router
 
 app = FastAPI(
     title="API de Gestion de Productos y Pedidos",
