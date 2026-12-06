@@ -12,13 +12,6 @@ SELECT p.id, p.name, p.description, p.units, p.stock, p.price
 FROM products p
 WHERE p.id = %s;
 
--- -- [PROPUESTA] Listar solo productos con existencias
--- SELECT p.id, p.name, p.description, p.units, p.stock, p.price
--- FROM products p
--- WHERE p.stock > 0
--- ORDER BY p.id;
-
-
 -- ------------------------------------------------------------
 -- ORDERS
 -- ------------------------------------------------------------
@@ -28,8 +21,12 @@ CREATE TABLE orders (
     id INT AUTO_INCREMENT PRIMARY KEY,
     client VARCHAR(500) NOT NULL,
     facturation_date DATETIME NOT NULL,
-    payment_confirmed BOOLEAN NOT NULL DEFAULT FALSE
+    payment_confirmed BOOLEAN NOT NULL DEFAULT FALSE,
+    created_date DATETIME NULL
 );
+
+-- Si la tabla orders ya existe sin la columna created_date (la rellena POST /orders):
+-- ALTER TABLE orders ADD COLUMN created_date DATETIME NULL;
 
 -- Crear la tabla de relación pedido-producto
 CREATE TABLE order_products (
@@ -41,6 +38,7 @@ CREATE TABLE order_products (
     FOREIGN KEY (product_id) REFERENCES products(id)
 );
 
+
 -- Obtener 10 pedidos con sus productos
 -- La subconsulta toma los primeros 10 pedidos; el JOIN trae sus productos.
 SELECT o.id, o.client, o.facturation_date, o.payment_confirmed,
@@ -51,6 +49,8 @@ LEFT JOIN order_products op ON op.order_id = o.id
 LEFT JOIN products p ON p.id = op.product_id
 ORDER BY o.id, p.id;
 
+
+
 -- Datos de prueba: 10 pedidos con 2 productos cada uno
 -- Requiere que existan los productos con id 1 a 10 (tabla products).
 INSERT INTO orders (id, client, facturation_date, payment_confirmed) VALUES
@@ -59,23 +59,11 @@ INSERT INTO orders (id, client, facturation_date, payment_confirmed) VALUES
     (3,  'María Pérez',      '2026-12-02 09:05:00', FALSE),
     (4,  'Jorge Ramírez',    '2026-12-02 16:30:00', TRUE),
     (5,  'Lucía Torres',     '2026-12-03 12:00:00', TRUE),
-    (6,  'Pedro Sánchez',    '2026-12-03 18:20:00', FALSE),
+    (6,  'Jorge Sánchez',    '2026-12-03 18:20:00', FALSE),
     (7,  'Sofía Herrera',    '2026-12-04 08:45:00', TRUE),
     (8,  'Diego Castillo',   '2026-12-04 13:10:00', TRUE),
     (9,  'Valeria Ruiz',     '2026-12-04 17:55:00', FALSE),
     (10, 'Andrés Morales',   '2026-12-05 10:00:00', TRUE);
-
-INSERT INTO order_products (order_id, product_id, units) VALUES
-    (1, 1, 1),  (1, 2, 2),
-    (2, 3, 4),  (2, 5, 1),
-    (3, 4, 1),  (3, 6, 3),
-    (4, 7, 2),  (4, 8, 2),
-    (5, 9, 1),  (5, 10, 5),
-    (6, 1, 1),  (6, 4, 1),
-    (7, 2, 3),  (7, 6, 2),
-    (8, 5, 2),  (8, 7, 1),
-    (9, 8, 6),  (9, 9, 1),
-    (10, 3, 2), (10, 10, 2);
 
 
 -- ------------------------------------------------------------
@@ -167,3 +155,30 @@ INSERT INTO products (id, name, description, units, stock, price) VALUES
     (9,  'Suéter navideño unisex',          'Suéter de punto con diseño de renos y tejido grueso, tallas S a XL',                1,  45,   39.90),
     (10, 'Caja de regalo premium',          'Caja rígida con tapa magnética, moño dorado e interior de papel decorativo',         1, 200,    8.75);
 
+
+-- ------------------------------------------------------------
+-- ORDERS (escritura de pedidos y de sus productos)
+-- ------------------------------------------------------------
+
+-- Crear un pedido vacío (POST /orders): sin productos y con payment_confirmed en falso.
+-- En Python, las fechas son datetime.now() y el id sale de cursor.lastrowid.
+INSERT INTO orders (client, created_date, facturation_date, payment_confirmed)
+VALUES (%s, %s, %s, %s);
+
+-- Actualizar un pedido (PUT /order/{id}): los parámetros en None conservan el valor actual.
+-- La regla "payment_confirmed solo con al menos un producto" se valida antes, en el servicio.
+UPDATE orders
+SET client = COALESCE(%s, client),
+    facturation_date = COALESCE(%s, facturation_date),
+    payment_confirmed = COALESCE(%s, payment_confirmed)
+WHERE id = %s;
+
+-- Eliminar un pedido (DELETE /order/{id}): primero sus productos y después el pedido.
+-- Se ejecutan en una transacción porque order_products tiene clave foránea a orders.
+DELETE FROM order_products WHERE order_id = %s;
+DELETE FROM orders WHERE id = %s;
+
+-- Quitar productos de un pedido (DELETE /order/{id}/products): una ejecución por cada id.
+-- Si el producto no está en el pedido, no borra nada y tampoco da error.
+DELETE FROM order_products
+WHERE order_id = %s AND product_id = %s;

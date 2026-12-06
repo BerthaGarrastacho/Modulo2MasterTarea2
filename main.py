@@ -5,7 +5,7 @@ from routers.routes_orders import router as order_router
 
 app = FastAPI(
     title="API de Gestion de Productos y Pedidos",
-    version="0.0.1",
+    version="0.0.4",
 )
 
 app.include_router(home_router)

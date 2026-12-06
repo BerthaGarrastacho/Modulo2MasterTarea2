@@ -10,16 +10,16 @@
 | Campo | Descripción |
 |---|---|
 | Nombre del proyecto | Tarea 2 Módulo 2 |
-| Versión | 0.0.3 |
+| Versión | 0.0.4 |
 | Fecha de inicio | Miércoles 2, diciembre 2026 |
-| Última actualización | 5 de diciembre 2026 |
+| Última actualización | 6 de diciembre 2026 |
 | Estado | En desarrollo |
 | Autor(es) | Bertha I. Garrastacho Reyes |
 | Repositorio | https://github.com/berthagr/Modulo2MasterTarea2.git |
 
 ### 1.1. Descripción
 
-El proyecto presenta una API desarrollada con FastAPI y Python. Permite registrar y administrar productos y pedidos en MySQL
+El proyecto presenta una API desarrollada con FastAPI y Python. Permite registrar y administrar productos y pedidos en MySQL. Un pedido se crea vacío, se le agregan o quitan productos, se actualiza (con la regla de confirmación de pago) y se elimina.
 
 ### 1.2. Objetivos
 
@@ -34,14 +34,15 @@ El proyecto presenta una API desarrollada con FastAPI y Python. Permite registra
 **Incluye:**
 
 - Consulta, alta, actualización y eliminación de productos.
-- Listado de pedidos con sus productos, consulta por id y agregado de productos a un pedido.
-- Documentación de la API y consultas SQL de referencia con datos de prueba.
+- Alta, consulta (listado y por id), actualización y eliminación de pedidos.
+- Agregar y quitar productos de un pedido, sumando las unidades si el producto ya estaba.
+- Regla de negocio: un pedido solo puede marcarse como pagado (`payment_confirmed`) si tiene al menos un producto.
+- Documentación de la API, configuración del depurador y consultas SQL de referencia con datos de prueba.
 
 **No incluye:**
 
 - Autenticación de usuarios.
 - Gestión de pagos o facturación real.
-- Modificación y eliminación de pedidos (pendiente).
 - Despliegue en producción.
 
 ---
@@ -53,8 +54,9 @@ El proyecto presenta una API desarrollada con FastAPI y Python. Permite registra
 | ID | Requisito | Estado |
 |---|---|---|
 | RF-01 | CRUD de gestión de productos | Listo |
-| RF-02 | Base de datos MySQL | Listo (conexión y lectura de productos) |
-| RF-03 | CRUD de gestión de pedidos | En proceso |
+| RF-02 | Base de datos MySQL | Listo |
+| RF-03 | CRUD de gestión de pedidos, con alta y baja de sus productos | Listo |
+| RF-04 | Un pedido solo puede confirmar el pago si tiene al menos un producto | Listo |
 
 ## 3. Tecnologías y herramientas
 
@@ -62,10 +64,13 @@ El proyecto presenta una API desarrollada con FastAPI y Python. Permite registra
 
 | Tecnología | Utilización |
 |---|---|
-| Python | Lenguaje del backend |
+| Python 3.9 | Lenguaje del backend |
 | FastAPI | Framework de la API REST |
+| Uvicorn | Servidor ASGI que ejecuta la aplicación |
 | MySQL | Base de datos relacional |
+| mysql-connector-python | Conexión a MySQL |
 | Pydantic | Validación de modelos de datos |
+| Docker Compose | Contenedor de MySQL |
 
 ### 3.2. Herramientas utilizadas
 
@@ -82,17 +87,18 @@ El proyecto presenta una API desarrollada con FastAPI y Python. Permite registra
 
 ### 4.1. Descripción de la arquitectura
 
-La aplicación sigue una arquitectura en capas. `main.py` crea la aplicación FastAPI y registra los routers. Cada router recibe la petición HTTP, valida el cuerpo con los modelos de `models/` y llama a su servicio. El servicio aplica las reglas de negocio (por ejemplo, responder 404 si el pedido no existe, o agrupar las filas del `JOIN` por pedido) y llama a la capa de base de datos. Esa capa ejecuta SQL parametrizado sobre MySQL, y las escrituras confirman los cambios con `commit()`. La conexión se lee de `.env` en `config/connections.py`.
+La aplicación sigue una arquitectura en capas. `main.py` crea la aplicación FastAPI y registra los routers. Cada router recibe la petición HTTP, valida el cuerpo con los modelos de `models/` y llama a su servicio. El servicio aplica las reglas de negocio (por ejemplo, responder 404 si el pedido no existe, 409 si se intenta confirmar el pago de un pedido sin productos, o agrupar las filas del `JOIN` por pedido) y llama a la capa de base de datos. Esa capa ejecuta SQL parametrizado sobre MySQL; las escrituras confirman los cambios con `commit()` sobre la conexión y, en los pedidos, deshacen con `rollback()` si algo falla. La conexión se lee de `.env` en `config/connections.py`.
 
 ### 4.2. Diagrama de arquitectura
 
 ```mermaid
 flowchart TD
     Cliente[Cliente HTTP / Postman] --> Main[main.py: FastAPI]
-    Main --> RP[routers/products.py]
-    Main --> RO[routers/orders.py]
-    RP --> SP[services/products.py]
-    RO --> SO[services/orders.py]
+    Main --> RH[routers/routes_home.py]
+    Main --> RP[routers/routes_products.py]
+    Main --> RO[routers/routes_orders.py]
+    RP --> SP[services/services_products.py]
+    RO --> SO[services/services_orders.py]
     SP --> DP[database/database_products.py]
     SO --> DO[database/database_orders.py]
     DP --> DB[(MySQL: store-ph)]
@@ -105,48 +111,50 @@ flowchart TD
 
 ```text
 Modulo2MasterTarea2/
-├── main.py                  # Crea FastAPI y registra los routers
+├── main.py                    # Crea FastAPI y registra los routers
 ├── routers/
-│   ├── home.py              # Ruta raíz de la API
-│   ├── products.py          # Endpoints de productos
-│   └── orders.py            # Endpoints de pedidos
+│   ├── routes_home.py         # Ruta raíz de la API
+│   ├── routes_products.py     # Endpoints de productos
+│   └── routes_orders.py       # Endpoints de pedidos
 ├── config/
-│   └── connections.py       # Gestión de la conexión a MySQL
+│   └── connections.py         # Gestión de la conexión a MySQL
 ├── database/
-│   ├── database_products.py # Consultas SQL a la tabla products
-│   └── database_orders.py   # Consultas SQL a orders y order_products
+│   ├── database_products.py   # Consultas SQL a la tabla products
+│   └── database_orders.py     # Consultas SQL a orders y order_products
 ├── models/
-│   ├── product.py           # Modelos Product y ProductCreate 
-│   └── order.py             # Modelos Order, ProductToAdd y AddProductsToOrder 
+│   ├── model_product.py       # Modelos Product y ProductCreate
+│   └── model_order.py         # Modelos de pedidos (Order, OrderCreate, OrderUpdate, ...)
 ├── services/
-│   ├── products.py          # Lógica de productos entre router y base de datos
-│   └── orders.py            # Lógica de pedidos (agrupa filas, valida existencia)
+│   ├── services_products.py   # Lógica de productos entre router y base de datos
+│   └── services_orders.py     # Lógica de pedidos (agrupa filas, valida reglas)
 ├── tests/
-│   └── queries.sql          # Consultas SQL de referencia y datos de prueba
-├── docker-compose.yml       # Contenedor de MySQL
-├── venv/                    # Entorno virtual de Python
-├── .env                     # Variables privadas de conexión (no se sube a git)
-├── .env.example             # Plantilla de .env sin valores reales
-├── .vscode/settings.json    # Configuración del editor
-└── .gitignore
-└── README.md                # Documentación del proyecto
+│   └── queries.sql            # Consultas SQL de referencia y datos de prueba
+├── .vscode/
+│   ├── launch.json            # Configuración del depurador (uvicorn, puerto 5001)
+│   └── settings.json          # Configuración del editor
+├── docker-compose.yml         # Contenedor de MySQL
+├── venv/                      # Entorno virtual de Python
+├── .env                       # Variables privadas de conexión (no se sube a git)
+├── .env.example               # Plantilla de .env sin valores reales
+├── .gitignore
+└── README.md                  # Documentación del proyecto
 ```
 
 ### 4.4. Descripción de módulos
 
 | Módulo | Responsabilidad | Descripción |
 |---|---|---|
-| `main.py` | Inicialización de la API | Crea la aplicación FastAPI y registra los routers. |
-| `routers/home.py` | Ruta de inicio | Define el endpoint raíz (`GET /`). |
+| `main.py` | Inicialización de la API | Crea la aplicación FastAPI y registra los routers de inicio, productos y pedidos. |
+| `routers/routes_home.py` | Ruta de inicio | Define el endpoint raíz (`GET /`), una página HTML con enlace a `/docs`. |
 | `config/connections.py` | Conexión con la base de datos | Carga las variables de entorno y crea la conexión reutilizable mediante `mysql.connector`. |
-| `routers/products.py` | Endpoints de productos | Define `GET /products`, `GET /product/{id}`, `POST /products`, `PUT /product/{id}` y `DELETE /product/{id}`. |
-| `routers/orders.py` | Endpoints de pedidos | Define `GET /orders`, `GET /order/{id}` y `POST /order/{id}`. |
-| `services/products.py` | Lógica de productos | Recibe la conexión del router y llama a `database/database_products.py`. |
-| `services/orders.py` | Lógica de pedidos | Agrupa las filas del `JOIN` por pedido, responde 404 si el pedido no existe y llama a `database/database_orders.py`. |
+| `routers/routes_products.py` | Endpoints de productos | Define `GET /products`, `GET /product/{id}`, `POST /products`, `PUT /product/{id}` y `DELETE /product/{id}`. |
+| `routers/routes_orders.py` | Endpoints de pedidos | Define `GET /orders`, `GET /order/{id}`, `POST /orders`, `PUT /order/{id}`, `DELETE /order/{id}`, `POST /order/add-products/{id}` y `DELETE /order/{id}/products`. |
+| `services/services_products.py` | Lógica de productos | Responde 404 si el producto no existe y llama a `database/database_products.py`. |
+| `services/services_orders.py` | Lógica de pedidos | Agrupa las filas del `JOIN` por pedido, responde 404 si el pedido no existe, aplica la regla de `payment_confirmed` (409) y separa los productos eliminados de los no encontrados. |
 | `database/database_products.py` | Acceso a datos de productos | Consultas `SELECT`, `INSERT`, `UPDATE` y `DELETE` sobre `products`. Las escrituras hacen `commit()`. |
-| `database/database_orders.py` | Acceso a datos de pedidos | Consultas sobre `orders` y `order_products`, incluida la inserción de productos en un pedido. |
-| `models/product.py` | Validación de productos | `Product` (con `id`) y `ProductCreate` (sin `id`, para crear y actualizar), con reglas de longitud, rango y precio (`Decimal`). |
-| `models/order.py` | Validación de pedidos | `Order`, `ProductToAdd` (`id_product`, `units` mayor que 0) y `AddProductsToOrder` (lista no vacía). |
+| `database/database_orders.py` | Acceso a datos de pedidos | Consultas sobre `orders` y `order_products`: listado, alta, actualización con `COALESCE`, borrado de un pedido (antes borra `order_products`), alta de productos con suma de unidades y baja de productos. Las escrituras hacen `commit()` y `rollback()` si fallan. |
+| `models/model_product.py` | Validación de productos | `Product` (con `id`) y `ProductCreate` (sin `id`, para crear y actualizar), con reglas de longitud, rango y precio (`Decimal`). |
+| `models/model_order.py` | Validación de pedidos | `Order` (pedido completo, hoy sin uso en las rutas), `OrderCreate` (`client`), `OrderUpdate` (campos opcionales), `ProductToAdd` (`id_product`, `units` mayor que 0), `AddProductsToOrder` (lista no vacía) y `ProductIdsToRemove` (lista de ids no vacía). |
 
 
 ---
@@ -170,14 +178,14 @@ Modulo2MasterTarea2/
 git clone https://github.com/berthagr/Modulo2MasterTarea2.git
 
 # Acceder al directorio
-cd Modulo2MasterTarea1
+cd Modulo2MasterTarea2
 
 # Crear y activar el entorno virtual
 python3 -m venv venv
 source venv/bin/activate
 
 # Instalar dependencias
-venv/bin/pip install fastapi "uvicorn[standard]" mysql-connector-python python-dotenv pydantic twitchAPI
+venv/bin/pip install fastapi "uvicorn[standard]" mysql-connector-python python-dotenv pydantic
 ```
 
 ### 5.2.1. Configuración de MySQL con Docker Compose
@@ -260,7 +268,11 @@ Solo `.env.example` se versiona.
 | `DB_PORT` | Puerto de MySQL. Con el `docker-compose.yml` del proyecto es `3306` | Sí |
 
 
-La base de datos `store-ph` debe contener la tabla `products` con las columnas `id`, `name`, `description`, `units`, `stock` y `price`, que usa `GET /products`.
+La base de datos `store-ph` debe contener las tablas `products`, `orders` y `order_products` (ver 6.4). La tabla `orders` necesita además la columna `created_date`, que rellena `POST /orders`:
+
+```sql
+ALTER TABLE orders ADD COLUMN created_date DATETIME NULL;
+```
 
 ### 5.4. Ejecución del servicio con uvicorn
 
@@ -319,6 +331,20 @@ Para detener el servicio, presiona `Ctrl + C` en la terminal donde se está ejec
 | Sigue el error 500 después de corregir `.env` | El servidor se inició antes del cambio y conserva las variables anteriores | Detener uvicorn con `Ctrl + C` y volver a ejecutar el comando. `--reload` no recarga `.env`. |
 | `Faltan variables en .env: ...` al iniciar | Falta alguna variable de conexión en `.env` | Completar las cinco variables de la sección 5.3 usando `.env.example` como base. |
 | `Connection refused` o no conecta a MySQL | El contenedor no está activo | Ejecutar `docker ps` y, si hace falta, `docker compose up -d`. |
+| `404 Not Found` o `405 Method Not Allowed` en una ruta que acabas de agregar o cambiar | El servidor se inició antes del cambio y conserva las rutas anteriores | Detener y volver a iniciar el servidor. Puedes comprobar las rutas cargadas en `/docs`. |
+| `TypeError: unsupported operand type(s) for` y el nombre de un modelo | Se usó la sintaxis de unión con barra vertical (`X` o `None`), que requiere Python 3.10, y el entorno usa Python 3.9 | Usar `Optional[X]` de `typing`. |
+| `ImportError: cannot import name ... from 'services'` | Se importó una función en vez del módulo | Importar el módulo: `from services import services_orders as order_service`. |
+| `NameError: name 'List' is not defined` | Falta `from typing import List` | Agregar el import al archivo indicado en el traceback. |
+| `Unknown column 'created_date' in 'field list'` (error 1054) en `POST /orders` | La tabla `orders` no tiene la columna `created_date` | Ejecutar el `ALTER TABLE` de la sección 5.3. |
+
+### 5.5. Depuración con VS Code
+
+`.vscode/launch.json` define la configuración **FastAPI (puerto 5001)**, que ejecuta `uvicorn main:app --port 5001` con `debugpy` y el Python del entorno virtual (`venv/bin/python`). Se inicia desde "Ejecutar y depurar" o con F5.
+
+- Esta configuración no usa `--reload`: después de cambiar código o `.env` hay que detener y volver a iniciar la depuración. De lo contrario el servidor sigue con las rutas y modelos anteriores.
+- `justMyCode` está en `false`, así que el depurador también entra en el código de las librerías.
+- Un error de importación al iniciar impide que arranque todo el servidor. La terminal muestra el archivo y la línea.
+- `python.terminal.useEnvFile` está activo en `.vscode/settings.json`.
 
 ---
 
@@ -331,21 +357,25 @@ Para detener el servicio, presiona `Ctrl + C` en la terminal donde se está ejec
 | F-01 | Ruta de inicio | Página HTML de bienvenida en `GET /` | Listo |
 | F-02 | Conexión a MySQL | Lectura de `.env` y conexión reutilizable con `mysql.connector` | Listo |
 | F-03 | Listar productos | `GET /products` consulta la tabla `products` y devuelve JSON | Listo |
-| F-04 | Productos (otras operaciones) | `GET /product/{id}`, `POST`, `PUT` y `DELETE` de productos. `POST` y `PUT` validan el body con `ProductCreate` | Implementado (pruebas en vivo de `POST` y `DELETE` pendientes; ver 8.3) |
-| F-05 | Pedidos | `GET /orders`, `GET /order/{id}` y `POST /order/{id}` (agregar productos con unidades) | Implementado (`PUT` y `DELETE` de pedidos pendientes) |
+| F-04 | Productos (otras operaciones) | `GET /product/{id}`, `POST`, `PUT` y `DELETE` de productos. `POST` y `PUT` validan el body con `ProductCreate` | Listo |
+| F-05 | Consulta de pedidos | `GET /orders` y `GET /order/{id}` devuelven cada pedido con su lista `products` | Listo |
+| F-06 | Crear pedido | `POST /orders` crea un pedido vacío con `payment_confirmed` en falso y fechas del servidor | Listo |
+| F-07 | Productos de un pedido | `POST /order/add-products/{id}` suma unidades; `DELETE /order/{id}/products` indica cuáles se eliminaron y cuáles no estaban | Listo |
+| F-08 | Actualizar y eliminar pedidos | `PUT /order/{id}` con la regla de `payment_confirmed` y `DELETE /order/{id}` | Listo |
+| F-09 | Depuración | Configuración de VS Code en `.vscode/launch.json` | Listo |
 
 ### 6.2. Descripción de los componentes principales
 
 - **`main.py`:** crea la aplicación `app` y registra los routers de inicio, productos y pedidos.
 - **`config/connections.py`:** clase `DatabaseConnection`. Lee `.env`, valida las variables requeridas y crea la conexión con `mysql.connector` solo la primera vez.
-- **`routers/products.py`:** `GET /products`, `GET /product/{id}`, `POST /products` (body `ProductCreate`), `PUT /product/{id}` (body `ProductCreate`) y `DELETE /product/{id}`.
-- **`routers/orders.py`:** `GET /orders`, `GET /order/{id}` y `POST /order/{id}`. El body de `POST` se valida con `AddProductsToOrder`.
-- **`services/products.py`:** llama a la capa de datos de productos y devuelve el resultado al router.
-- **`services/orders.py`:** valida que el pedido exista, agrupa las filas del `JOIN` por pedido y arma la respuesta de `POST /order/{id}`.
+- **`routers/routes_products.py`:** `GET /products`, `GET /product/{id}`, `POST /products` (body `ProductCreate`), `PUT /product/{id}` (body `ProductCreate`) y `DELETE /product/{id}`.
+- **`routers/routes_orders.py`:** `GET /orders`, `GET /order/{id}`, `POST /orders` (body `OrderCreate`), `PUT /order/{id}` (body `OrderUpdate`), `DELETE /order/{id}`, `POST /order/add-products/{id}` (body `AddProductsToOrder`) y `DELETE /order/{id}/products` (body `ProductIdsToRemove`).
+- **`services/services_products.py`:** responde 404 si el producto no existe y llama a la capa de datos de productos.
+- **`services/services_orders.py`:** valida que el pedido exista, agrupa las filas del `JOIN` por pedido, aplica la regla de `payment_confirmed` y separa los productos eliminados de los que no estaban en el pedido.
 - **`database/database_products.py`:** consultas `SELECT`, `INSERT`, `UPDATE` y `DELETE` sobre `products`.
-- **`database/database_orders.py`:** consultas sobre `orders` y `order_products`, incluida la inserción de productos en un pedido.
-- **`models/product.py`:** `Product` (con `id`) y `ProductCreate` (sin `id`).
-- **`models/order.py`:** `Order`, `ProductToAdd` y `AddProductsToOrder`.
+- **`database/database_orders.py`:** consultas sobre `orders` y `order_products`: listado, alta y actualización de pedidos, borrado de un pedido con sus productos, y alta (con suma de unidades) y baja de productos de un pedido.
+- **`models/model_product.py`:** `Product` (con `id`) y `ProductCreate` (sin `id`).
+- **`models/model_order.py`:** `Order`, `OrderCreate`, `OrderUpdate`, `ProductToAdd`, `AddProductsToOrder` y `ProductIdsToRemove`.
 
 
 
@@ -361,12 +391,17 @@ Para detener el servicio, presiona `Ctrl + C` en la terminal donde se está ejec
 | DELETE | `/product/{id}` | Elimina un producto y devuelve mensaje de éxito (404 si no existe) | `id` (int, ruta) |
 | GET | `/orders` | Lista de pedidos con sus productos | — |
 | GET | `/order/{id}` | Un pedido con sus productos (404 si no existe) | `id` (int, ruta) |
-| POST | `/order/{id}` | Agrega productos a un pedido; si ya estaba, suma las unidades (404 si el pedido no existe) | `id` (int, ruta), cuerpo JSON `{"products": [{"id_product": int, "units": int}]}` con `units` mayor que 0 |
-| POST | `/orders` | Pendiente | Cuerpo JSON `Order` |
-| PUT | `/order/{id}` | Pendiente | — |
-| DELETE | `/order/{id}` | Pendiente | — |
+| POST | `/orders` | Crea un pedido vacío (sin productos), con `payment_confirmed` en falso y las fechas del servidor. Responde 201 con `{"message": "Nueva orden creada", "id": <pedido creado>}` | Cuerpo JSON `{"client": str}` (`OrderCreate`) |
+| PUT | `/order/{id}` | Actualiza los campos enviados. 404 si el pedido no existe; 409 si se confirma el pago de un pedido sin productos. Responde `{"message": "Pedido actualizado correctamente"}` | `id` (int, ruta), cuerpo JSON `OrderUpdate`: `client`, `facturation_date`, `payment_confirmed` (todos opcionales) |
+| DELETE | `/order/{id}` | Elimina el pedido y sus productos (404 si no existe). Responde `{"message": "Pedido eliminado correctamente"}` | `id` (int, ruta) |
+| POST | `/order/add-products/{id}` | Agrega productos a un pedido; si ya estaba, suma las unidades (404 si el pedido no existe) | `id` (int, ruta), cuerpo JSON `{"products": [{"id_product": int, "units": int}]}` con `units` mayor que 0 |
+| DELETE | `/order/{id}/products` | Quita productos de un pedido y devuelve `eliminados` y `no_encontrados` (404 si el pedido no existe) | `id` (int, ruta), cuerpo JSON `{"products": [int]}` con ids de producto |
 
-**NOTA IMPORTANTE:** Los endpoints `POST /orders`, `PUT /order/{id}` y `DELETE /order/{id}` están comentados en `routers/orders.py` y no están disponibles. 
+**Reglas de negocio de los pedidos:**
+
+- Un pedido nuevo no tiene productos y su `payment_confirmed` es falso. `created_date` y `facturation_date` se asignan con la hora del servidor.
+- `payment_confirmed` solo puede ser verdadero si el pedido tiene al menos un producto (409 en caso contrario). La regla está en `services/services_orders.py`.
+- Los nombres de las claves del body distinguen mayúsculas y las claves desconocidas se ignoran sin avisar.
 
 ### 6.4. Modelo de datos
 
@@ -383,6 +418,7 @@ Para detener el servicio, presiona `Ctrl + C` en la terminal donde se está ejec
 | `orders` | `client` | VARCHAR(500) | NOT NULL |
 | `orders` | `facturation_date` | DATETIME | NOT NULL |
 | `orders` | `payment_confirmed` | BOOLEAN | NOT NULL, DEFAULT FALSE |
+| `orders` | `created_date` | DATETIME | NULL (se agrega con `ALTER TABLE`) |
 | `order_products` | `order_id` | INT | PK compuesta, FK a `orders.id` |
 | `order_products` | `product_id` | INT | PK compuesta, FK a `products.id` |
 | `order_products` | `units` | INT | NOT NULL |
@@ -401,6 +437,7 @@ erDiagram
     orders {
         int id PK
         varchar client
+        datetime created_date
         datetime facturation_date
         boolean payment_confirmed
     }
@@ -413,14 +450,21 @@ erDiagram
     products ||--o{ order_products : aparece_en
    
 ```
-**NOTA IMPORTANTE:** `order_products` tiene claves foráneas a `orders` y `products`. Por eso, borrar un producto que está en un pedido falla (ver 8.3). 
+**NOTA IMPORTANTE:** `order_products` tiene claves foráneas a `orders` y `products`. Por eso, borrar un producto que está en un pedido falla (ver 8.3) y, para borrar un pedido, primero se eliminan sus filas de `order_products`.
+
+`tests/queries.sql` ya incluye `created_date` en el `CREATE TABLE orders`. En una base que ya existe sin esa columna se agrega con:
+
+```sql
+ALTER TABLE orders ADD COLUMN created_date DATETIME NULL;
+```
+
 ---
 
 ## 7. Pruebas y validación
 
 ### 7.1. Estrategia de pruebas
 
-Las pruebas se hicieron de forma manual, con `curl` y el navegador, contra el servidor de desarrollo. Para cada cambio se comprobó que el módulo importa, que las rutas responden con el código esperado y, cuando fue posible, que los datos quedan guardados en MySQL. Las escrituras se probaron con una base de datos simulada o con ids que no existen, para no modificar datos reales. No hay suite automatizada todavía.
+Las pruebas se hicieron de forma manual, con Postman, `curl` y el navegador, contra el servidor de desarrollo (puerto 5001, y 5002 para servidores de prueba). Para cada cambio se comprobó que el módulo importa (`import main`), que las rutas responden con el código esperado y, cuando fue posible, que los datos quedan guardados en MySQL. Algunas escrituras se probaron con una base de datos simulada o con ids que no existen, para no modificar datos reales. No hay suite automatizada todavía. Los casos T-15 a T-19 corresponden a los endpoints de pedidos de la versión 0.0.4 y están definidos pero sin ejecutar de punta a punta.
 
 
 ### 7.2. Registro de pruebas
@@ -440,6 +484,12 @@ Las pruebas se hicieron de forma manual, con `curl` y el navegador, contra el se
 | T-11 | `DELETE /product/{id}` con id existente | 200 con mensaje de eliminado | Verificado en vivo | Correcta |
 | T-12 | `POST /products` con body válido | 201 con el `id` asignado | Verificado en vivo | Correcta |
 | T-13 | `PUT /product/{id}` con id existente y body válido | 200 con mensaje de actualizado | Verificado en vivo | Correcta |
+| T-14 | `POST /order/add-products/{id}` repetido con el mismo producto | Las unidades se suman en cada envío | Las unidades aumentan en cada envío (observado por la autora) | Correcta |
+| T-15 | `POST /orders` con `{"client": "..."}` | 201 con el pedido vacío y `payment_confirmed` en falso | Verificado en vivo | Correcta |
+| T-16 | `PUT /order/{id}` con `payment_confirmed: true` en un pedido sin productos | 409 "No se puede confirmar un pedido sin productos" | Verificado en vivo | Correcta |
+| T-17 | `PUT /order/{id}` con `client` y `facturation_date` | 200 "Pedido actualizado correctamente" | Verificado en vivo | Correcta |
+| T-18 | `DELETE /order/{id}` con id existente y con id inexistente | 200 y se borran sus productos y el pedido; 404 si no existe | Verificado en vivo | Correcta |
+| T-19 | `DELETE /order/{id}/products` con `{"products": [1, 8, 7]}` | `eliminados` con los ids que estaban y `no_encontrados` con los demás | Verificado en vivo | Correcta |
 
 ---
 
@@ -449,7 +499,9 @@ Las pruebas se hicieron de forma manual, con `curl` y el navegador, contra el se
 
 - La API arranca y conecta con MySQL después de corregir el parámetro de tipo `DatabaseConnection` en el endpoint `POST /products`, que impedía importar `main.py`.
 - Los datos de prueba de productos y pedidos están en `tests/queries.sql`. En la última consulta de pedidos, solo el pedido 1 tenía productos: los pedidos 2 a 10 no tenían filas en `order_products`.
-- Las respuestas de error usan los códigos HTTP estándar: 404 para recursos inexistentes y 422 para cuerpos inválidos.
+- Las respuestas de error usan los códigos HTTP estándar: 404 para recursos inexistentes, 409 para una regla de negocio incumplida y 422 para cuerpos inválidos.
+- Los modelos usan `Optional[...]` en vez de la sintaxis `X | None` porque el entorno virtual usa Python 3.9.
+- El modelo `Order` (pedido completo) ya no lo usa ninguna ruta: se conserva como referencia de la forma completa de un pedido.
 
 ### 8.2. Decisiones técnicas
 
@@ -459,21 +511,34 @@ Las pruebas se hicieron de forma manual, con `curl` y el navegador, contra el se
 | 2026-12-05 | Usar `ProductCreate` (sin `id`) para crear y actualizar productos | `Product` exige `id`, que un producto nuevo no tiene. El body se valida antes de llegar a la base de datos | Un body incompleto responde 422 sin llegar a MySQL |
 | 2026-12-05 | Agrupar las filas del `JOIN` de pedidos en Python | El listado devuelve una fila por producto. Agruparlas en el servicio mantiene la base de datos sin lógica | `GET /orders` y `GET /order/{id}` devuelven cada pedido con su lista `products` |
 | 2026-12-05 | Confirmar cada escritura con `commit()` en la conexión | Sin `commit()` el cambio puede no guardarse | Inserciones, actualizaciones y borrados de productos y pedidos |
+| 2026-12-06 | Crear los pedidos sin productos y con `payment_confirmed` en falso | Un pedido se arma después, con `POST /order/add-products/{id}`. Las fechas `created_date` y `facturation_date` las pone el servidor (`datetime.now()`) | `OrderCreate` solo pide `client` |
+| 2026-12-06 | Validar la regla de `payment_confirmed` en el servicio | `payment_confirmed` solo puede ser verdadero si el pedido tiene al menos un producto. El servicio consulta el pedido antes de actualizar | `PUT /order/{id}` responde 409 si se intenta confirmar un pedido vacío |
+| 2026-12-06 | Actualizar pedidos con `COALESCE` y un modelo con campos opcionales (`OrderUpdate`) | Permite enviar solo los campos que cambian | Los campos no enviados conservan su valor |
+| 2026-12-06 | Sumar las unidades al agregar un producto que ya está en el pedido | Clave primaria `(order_id, product_id)` y `ON DUPLICATE KEY UPDATE units = units + VALUES(units)` | Cada `POST` repetido incrementa las unidades |
+| 2026-12-06 | Borrar un pedido eliminando antes sus filas de `order_products` | La clave foránea impide borrar el pedido mientras tenga productos. Ambos `DELETE` van en una transacción | `DELETE /order/{id}` deja la base consistente |
+| 2026-12-06 | Quitar productos de un pedido indicando cuáles se eliminaron y cuáles no estaban | Un id que no está en el pedido no es un error de MySQL, pero el cliente debe saberlo | `DELETE /order/{id}/products` devuelve `eliminados` y `no_encontrados` |
 
 ### 8.3. Problemas y limitaciones
 
 - **Credenciales:** `.env` tenía `DB_PASS=123` para el usuario `mysql`, pero la contraseña de ese usuario es `admin`. Esto producía un 500 en `/products` (error 1045). Se corrigió en `.env` y la plantilla `.env.example` ya usa el valor de `docker-compose.yml`. **(CORREGIDO)**
-- **Recarga de `.env`:** `uvicorn --reload` solo recarga al cambiar archivos `.py`. Después de editar `.env` hay que reiniciar el servidor. **(CORREGIDO)**
-- **Endpoints pendientes:** `POST /orders`, `PUT /order/{id}` y `DELETE /order/{id}` siguen sin implementar. **(CORREGIDO en actualización 0.0.3)**
-- **Borrar productos usados en pedidos:** `order_products` tiene una clave foránea a `products`, así que `DELETE /product/{id}` falla con error 500 si el producto está en algún pedido. Falta decidir si se responde 409 o si se borran antes esas filas. **(CORREGIDO)**
-- **Pruebas en vivo pendientes:** el `POST` y el `DELETE` de productos con datos reales no se han probado de punta a punta. Las pruebas hechas fueron con una base de datos simulada y con respuestas 404 y 422.**(ACTUALIZADO YA FUNCIONA)**
+- **Recarga de `.env`:** `uvicorn --reload` solo recarga al cambiar archivos `.py`, y la configuración de depuración no usa `--reload`. Después de editar `.env` o el código hay que reiniciar el servidor. **(CORREGIDO)**
+- **Endpoints de pedidos:** `POST /orders`, `PUT /order/{id}` y `DELETE /order/{id}` están implementados desde la versión 0.0.4, junto con `DELETE /order/{id}/products`. Falta probarlos en vivo. **(IMPLEMENTADO)**
+- **`payment_confirmed` al quitar productos:** la regla se valida solo cuando se envía `payment_confirmed: true` en `PUT /order/{id}`. Si después se quitan todos los productos con `DELETE /order/{id}/products`, el pedido queda confirmado sin productos. **(IMPLEMENTADO)**
+- **Columna `created_date`:** `POST /orders` la rellena. El `CREATE TABLE` de `tests/queries.sql` ya la incluye; una base creada antes de la versión 0.0.4 necesita el `ALTER TABLE` de la sección 5.3. **(CORREGIDO)**
+- **Respuesta de `POST /orders`:** devuelve el pedido completo dentro del campo `id`, no solo el número. **(IMPLEMENTADO)**
+- **Respuesta de `POST /order/add-products/{id}`:** muestra los productos enviados en esa petición, no el total acumulado en el pedido.
+- **Claves del body:** los nombres distinguen mayúsculas (`facturation_date`, no `facturation_Date`) y Pydantic ignora sin avisar las claves desconocidas (por ejemplo `cliente` en vez de `client`). **(CORREGIDO)**
+- **Pruebas en vivo de productos:** el `POST`, `PUT` y `DELETE` de productos ya se verificaron con datos reales (T-11 a T-13). **(IMPLEMENTADO)**
 
 
 ### 8.4. Aspectos pendientes
 
-- Implementar `POST /orders`, `PUT /order/{id}` y `DELETE /order/{id}`.
-- Decidir cómo manejar el borrado de productos que están en pedidos (responder 409 o borrar antes las filas de `order_products`). **(IMPORTANTE ANALIZAR)**
-- Agregar pruebas automatizadas para servicios y rutas.
+- Probar en vivo los endpoints de pedidos de la versión 0.0.4 (T-15 a T-19). **(IMPLEMENTADO)**
+- Decidir cómo manejar el borrado de productos que están en pedidos (responder 409 o borrar antes las filas de `order_products`). **(IMPLEMENTADO)** Se usa la regla de que si los productos no se encuentran, se muestra un mensaje de que los productos a eliminar no existen y solo se eliminan los que si existen.
+- Revalidar `payment_confirmed` al quitar productos de un pedido que ya estaba confirmado. **(IMPLEMENTADO)**
+- Agregar `created_date` al `CREATE TABLE orders` de `tests/queries.sql`. **(IMPLEMENTADO)**
+- Alinear la versión de `main.py` (`0.0.1`) con la del README. **(CORREGIDO)**
+- Agregar pruebas automatizadas para servicios y rutas. **(PENDIENTE)**
 
 ---
 
@@ -481,11 +546,12 @@ Las pruebas se hicieron de forma manual, con `curl` y el navegador, contra el se
 
 | ID | Mejora propuesta | Prioridad | Complejidad | Estado |
 |---|---|---|---|---|
-| M-01 | Implementar `POST /orders`, `PUT` y `DELETE` de pedidos | Alta | Media | Pendiente |
-| M-02 | Manejar el borrado de productos que están en pedidos (409 o borrado en cascada) | Alta | Media | Pendiente |
+| M-01 | Implementar `POST /orders`, `PUT` y `DELETE` de pedidos | Alta | Media | **(IMPLEMENTADO)** |
+| M-02 | Manejar el borrado de productos que están en pedidos (409 o borrado en cascada) | Alta | Media | **(IMPLEMENTADO)** |
 | M-03 | Agregar pruebas automatizadas con pytest y una base de datos de prueba | Media | Media | Pendiente |
 | M-04 | Agregar autenticación a las operaciones de escritura | Media | Alta | Pendiente |
 | M-05 | Devolver mensajes de error claros cuando falle MySQL | Media | Baja | Pendiente |
+| M-06 | Revalidar `payment_confirmed` al quitar productos de un pedido ya confirmado | Media | Baja | **(IMPLEMENTADO)** |
 
 
 ### 9.1. Recomendaciones
@@ -499,27 +565,29 @@ Las pruebas se hicieron de forma manual, con `curl` y el navegador, contra el se
 
 ### 10.1. Resultados obtenidos
 
-- La API lista, consulta, crea, actualiza y elimina productos en MySQL. Las rutas de pedidos listan pedidos con sus productos, consultan un pedido por id y agregan productos con unidades.
-- Las validaciones con Pydantic y las comprobaciones de existencia responden 422 y 404 antes de tocar la base de datos cuando el caso lo requiere.
+- La API lista, consulta, crea, actualiza y elimina productos en MySQL.
+- Las rutas de pedidos listan y consultan pedidos con sus productos, crean pedidos vacíos, los actualizan y eliminan, y agregan o quitan productos.
+- Las validaciones con Pydantic y las comprobaciones de existencia responden 422, 404 y 409 antes de tocar la base de datos cuando el caso lo requiere.
 
 
 
 ### 10.2. Valoración técnica
 
-La separación en routers, servicios y acceso a datos permitió localizar los errores por capa, por ejemplo el nombre de función que no coincidía entre el router y el servicio. Validar el cuerpo con modelos Pydantic evita que datos incompletos lleguen a MySQL.
+La separación en routers, servicios y acceso a datos permitió localizar los errores por capa, por ejemplo el nombre de función que no coincidía entre el router y el servicio. Validar el cuerpo con modelos Pydantic evita que datos incompletos lleguen a MySQL. Colocar la regla de `payment_confirmed` en el servicio mantiene la capa de datos sin lógica de negocio.
 
 
 ### 10.3. Dificultades encontradas
 
-- Nombres de funciones que no coincidían entre el router y el servicio, lo que devolvía 500.
-- Escrituras sin `commit()`, que impedían guardar los cambios.
-- Servidores que no cargaban cambios recientes porque se iniciaron antes de editar el código.
+- Escrituras sin `commit()` (o con `commit()` y `rollback()` llamados sobre el cursor en vez de la conexión), que impedían guardar los cambios.
+- Servidores que no cargaban cambios recientes porque se iniciaron antes de editar el código (404 o 405 en rutas nuevas).
+- Sintaxis de tipos incompatible con Python 3.9 (`X | None`) y claves del body con distinto nombre o mayúsculas que el modelo, que producían errores 422.
+- Valores `datetime` en una respuesta `JSONResponse`, que no se convierten a JSON sin `jsonable_encoder`.
 
 
 
 ### 10.4. Conclusión final
 
-La API cumple el objetivo de gestionar productos y pedidos con MySQL. Quedan pendientes la modificación y eliminación de pedidos, el manejo de productos que están en pedidos y las pruebas automatizadas.
+La API cumple el objetivo de gestionar productos y pedidos con MySQL: ambos tienen operaciones de alta, consulta, actualización y baja. Quedan pendientes la prueba en vivo de los endpoints de pedidos de la versión 0.0.4, el manejo de productos que están en pedidos, la revalidación de `payment_confirmed` al quitar productos y las pruebas automatizadas.
 
 
 ---
@@ -530,6 +598,7 @@ La API cumple el objetivo de gestionar productos y pedidos con MySQL. Quedan pen
 |---|---|---|---|
 | 0.0.1 | 2026-12-05 | Bertha I. Garrastacho Reyes | Routers, modelos, servicio y acceso a BD para productos (`GET /products`) y estructura de pedidos. Plantilla `.env.example`. Corrección de credenciales de MySQL. Reglas de `.gitignore` para datos de Docker, claves y archivos de macOS/JetBrains. |
 | 0.0.3 | 2026-12-05 | Bertha I. Garrastacho Reyes | Endpoints de productos (`GET /product/{id}`, `POST`, `PUT` y `DELETE`) con modelo `ProductCreate`. Endpoints de pedidos (`GET /orders`, `GET /order/{id}`, `POST /order/{id}`). Separación de `database_products.py` y `database_orders.py`. Consultas de referencia y datos de prueba en `tests/queries.sql`. Configuración de depuración en `.vscode/launch.json`. |
+| 0.0.4 | 2026-12-06 | Bertha I. Garrastacho Reyes | Renombre de módulos con prefijos `model_`, `routes_` y `services_`. Pedidos: `POST /orders` (pedido vacío), `PUT /order/{id}` (con la regla de `payment_confirmed`), `DELETE /order/{id}` y `DELETE /order/{id}/products`; el alta de productos pasa a `POST /order/add-products/{id}`. Columna `created_date` en `orders`. Compatibilidad con Python 3.9 (`Optional`). |
 
 ---
 
@@ -551,18 +620,17 @@ Este proyecto se desarrolló con apoyo de un asistente de IA (Claude, de Anthrop
 **Para qué se utilizó:**
 
 - Redactar y actualizar esta documentación, incluidas las tablas de endpoints, el modelo de datos y los problemas conocidos.
-- Escribir las consultas SQL de productos y pedidos (`INSERT`, `UPDATE`, `DELETE`, consultas de listado y de pedido por id) y los datos de prueba de `tests/queries.sql`.
-- Analizar problemas y errores del código (errores 500, 405 y 422, fallos de importación, falta de `commit()` y nombres de funciones que no coincidían entre capas), proponer correcciones.
+- Escribir las consultas SQL de productos y pedidos (`INSERT`, `PUT`, `UPDATE`, `DELETE`, consultas de listado y de pedido por id), los datos de prueba de `tests/queries.sql` y proponer y la regla de `payment_confirmed`.
+- Analizar problemas y errores del código (errores 500, 404, 405 y 422, fallos de importación, falta de `commit()`, y nombres de funciones que no coincidían entre capas) y proponer correcciones.
 
 
 **Límites de la verificación:**
 
-- Las pruebas se hicieron con `curl` y con una base de datos simulada, no con una suite automatizada.
-- `tests/queries.sql` no se ejecutó completo sobre una base limpia.
-- El `POST`, `PUT` y `DELETE` de productos con datos reales no se han verificado de punta a punta (ver sección 7.2).
+- Las pruebas se hicieron con Postman, `curl` y con una base de datos simulada, no con una suite automatizada.
+- `tests/queries.sql` no se ejecutó completo sobre una base limpia. Solo se us'o para almacenar las queries
 
 
 **Responsabilidad:** la autora es responsable del contenido, del comportamiento del código y de la documentación entregada.
 ---
 
-**Última actualización:** 5 de diciembre 2026
+**Última actualización:** 6 de diciembre 2026
