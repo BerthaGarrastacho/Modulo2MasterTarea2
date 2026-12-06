@@ -1,6 +1,6 @@
 from config.connections import DatabaseConnection
 from fastapi import HTTPException
-from database import database_orders
+from database import database_orders, database_products
 from models.model_order import OrderCreate, OrderUpdate
 from typing import List
 
@@ -31,6 +31,16 @@ def get_orders(myphBD: DatabaseConnection):
 def add_products_to_order(myphBD: DatabaseConnection, order_id: int, products):
     if not database_orders.order_exists(myphBD, order_id):
         raise HTTPException(status_code=404, detail="Pedido no encontrado")
+
+    ids = {p.id_product for p in products}
+    existentes = database_products.get_existing_product_ids(myphBD, ids)
+    inexistentes = sorted(ids - existentes)
+    if inexistentes:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Los productos {inexistentes} no existen",
+        )
+
     database_orders.post_products_to_order(myphBD, order_id, products)
     return {
         "No. Orden": order_id,
@@ -55,6 +65,7 @@ def del_products_to_order(myphBD: DatabaseConnection, order_id: int, products: L
         "eliminados": eliminados,
         "no_encontrados": no_encontrados,
     }
+
 def get_order_by_id(myphBD: DatabaseConnection, id: int):
     if not database_orders.order_exists(myphBD, id):
         raise HTTPException(status_code=404, detail="Pedido no encontrado")

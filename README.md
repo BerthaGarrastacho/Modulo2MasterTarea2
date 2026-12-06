@@ -151,7 +151,7 @@ Modulo2MasterTarea2/
 | `routers/routes_orders.py` | Endpoints de pedidos | Define `GET /orders`, `GET /order/{id}`, `POST /orders`, `PUT /order/{id}`, `DELETE /order/{id}`, `POST /order/add-products/{id}` y `DELETE /order/{id}/products`. |
 | `services/services_products.py` | Lógica de productos | Responde 404 si el producto no existe y llama a `database/database_products.py`. |
 | `services/services_orders.py` | Lógica de pedidos | Agrupa las filas del `JOIN` por pedido, responde 404 si el pedido no existe, aplica la regla de `payment_confirmed` (409) y separa los productos eliminados de los no encontrados. |
-| `database/database_products.py` | Acceso a datos de productos | Consultas `SELECT`, `INSERT`, `UPDATE` y `DELETE` sobre `products`. Las escrituras hacen `commit()`. |
+| `database/database_products.py` | Acceso a datos de productos | Consultas `SELECT`, `INSERT`, `UPDATE` y `DELETE` sobre `products`, y la comprobación de qué ids de producto existen (`get_existing_product_ids`). Las escrituras hacen `commit()`. |
 | `database/database_orders.py` | Acceso a datos de pedidos | Consultas sobre `orders` y `order_products`: listado, alta, actualización con `COALESCE`, borrado de un pedido (antes borra `order_products`), alta de productos con suma de unidades y baja de productos. Las escrituras hacen `commit()` y `rollback()` si fallan. |
 | `models/model_product.py` | Validación de productos | `Product` (con `id`) y `ProductCreate` (sin `id`, para crear y actualizar), con reglas de longitud, rango y precio (`Decimal`). |
 | `models/model_order.py` | Validación de pedidos | `Order` (pedido completo, hoy sin uso en las rutas), `OrderCreate` (`client`), `OrderUpdate` (campos opcionales), `ProductToAdd` (`id_product`, `units` mayor que 0), `AddProductsToOrder` (lista no vacía) y `ProductIdsToRemove` (lista de ids no vacía). |
@@ -360,7 +360,7 @@ Para detener el servicio, presiona `Ctrl + C` en la terminal donde se está ejec
 | F-04 | Productos (otras operaciones) | `GET /product/{id}`, `POST`, `PUT` y `DELETE` de productos. `POST` y `PUT` validan el body con `ProductCreate` | Listo |
 | F-05 | Consulta de pedidos | `GET /orders` y `GET /order/{id}` devuelven cada pedido con su lista `products` | Listo |
 | F-06 | Crear pedido | `POST /orders` crea un pedido vacío con `payment_confirmed` en falso y fechas del servidor | Listo |
-| F-07 | Productos de un pedido | `POST /order/add-products/{id}` suma unidades; `DELETE /order/{id}/products` indica cuáles se eliminaron y cuáles no estaban | Listo |
+| F-07 | Productos de un pedido | `POST /order/add-products/{id}` comprueba que los productos existan y suma unidades; `DELETE /order/{id}/products` indica cuáles se eliminaron y cuáles no estaban | Listo |
 | F-08 | Actualizar y eliminar pedidos | `PUT /order/{id}` con la regla de `payment_confirmed` y `DELETE /order/{id}` | Listo |
 | F-09 | Depuración | Configuración de VS Code en `.vscode/launch.json` | Listo |
 
@@ -372,7 +372,7 @@ Para detener el servicio, presiona `Ctrl + C` en la terminal donde se está ejec
 - **`routers/routes_orders.py`:** `GET /orders`, `GET /order/{id}`, `POST /orders` (body `OrderCreate`), `PUT /order/{id}` (body `OrderUpdate`), `DELETE /order/{id}`, `POST /order/add-products/{id}` (body `AddProductsToOrder`) y `DELETE /order/{id}/products` (body `ProductIdsToRemove`).
 - **`services/services_products.py`:** responde 404 si el producto no existe y llama a la capa de datos de productos.
 - **`services/services_orders.py`:** valida que el pedido exista, agrupa las filas del `JOIN` por pedido, aplica la regla de `payment_confirmed` y separa los productos eliminados de los que no estaban en el pedido.
-- **`database/database_products.py`:** consultas `SELECT`, `INSERT`, `UPDATE` y `DELETE` sobre `products`.
+- **`database/database_products.py`:** consultas `SELECT`, `INSERT`, `UPDATE` y `DELETE` sobre `products`, y `get_existing_product_ids`, que indica cuáles de una lista de ids existen.
 - **`database/database_orders.py`:** consultas sobre `orders` y `order_products`: listado, alta y actualización de pedidos, borrado de un pedido con sus productos, y alta (con suma de unidades) y baja de productos de un pedido.
 - **`models/model_product.py`:** `Product` (con `id`) y `ProductCreate` (sin `id`).
 - **`models/model_order.py`:** `Order`, `OrderCreate`, `OrderUpdate`, `ProductToAdd`, `AddProductsToOrder` y `ProductIdsToRemove`.
@@ -394,12 +394,13 @@ Para detener el servicio, presiona `Ctrl + C` en la terminal donde se está ejec
 | POST | `/orders` | Crea un pedido vacío (sin productos), con `payment_confirmed` en falso y las fechas del servidor. Responde 201 con `{"message": "Nueva orden creada", "id": <pedido creado>}` | Cuerpo JSON `{"client": str}` (`OrderCreate`) |
 | PUT | `/order/{id}` | Actualiza los campos enviados. 404 si el pedido no existe; 409 si se confirma el pago de un pedido sin productos. Responde `{"message": "Pedido actualizado correctamente"}` | `id` (int, ruta), cuerpo JSON `OrderUpdate`: `client`, `facturation_date`, `payment_confirmed` (todos opcionales) |
 | DELETE | `/order/{id}` | Elimina el pedido y sus productos (404 si no existe). Responde `{"message": "Pedido eliminado correctamente"}` | `id` (int, ruta) |
-| POST | `/order/add-products/{id}` | Agrega productos a un pedido; si ya estaba, suma las unidades (404 si el pedido no existe) | `id` (int, ruta), cuerpo JSON `{"products": [{"id_product": int, "units": int}]}` con `units` mayor que 0 |
+| POST | `/order/add-products/{id}` | Agrega productos a un pedido; si ya estaba, suma las unidades. 404 si el pedido no existe o si algún `id_product` no existe en `products` (en ese caso no se inserta ninguno) | `id` (int, ruta), cuerpo JSON `{"products": [{"id_product": int, "units": int}]}` con `units` mayor que 0 |
 | DELETE | `/order/{id}/products` | Quita productos de un pedido y devuelve `eliminados` y `no_encontrados` (404 si el pedido no existe) | `id` (int, ruta), cuerpo JSON `{"products": [int]}` con ids de producto |
 
 **Reglas de negocio de los pedidos:**
 
 - Un pedido nuevo no tiene productos y su `payment_confirmed` es falso. `created_date` y `facturation_date` se asignan con la hora del servidor.
+- Al agregar productos a un pedido, todos los `id_product` deben existir en `products`; si falta alguno, la petición responde 404 con los ids que no existen y no se agrega ninguno.
 - `payment_confirmed` solo puede ser verdadero si el pedido tiene al menos un producto (409 en caso contrario). La regla está en `services/services_orders.py`.
 - Los nombres de las claves del body distinguen mayúsculas y las claves desconocidas se ignoran sin avisar.
 
@@ -490,6 +491,7 @@ Las pruebas se hicieron de forma manual, con Postman, `curl` y el navegador, con
 | T-17 | `PUT /order/{id}` con `client` y `facturation_date` | 200 "Pedido actualizado correctamente" | Verificado en vivo | Correcta |
 | T-18 | `DELETE /order/{id}` con id existente y con id inexistente | 200 y se borran sus productos y el pedido; 404 si no existe | Verificado en vivo | Correcta |
 | T-19 | `DELETE /order/{id}/products` con `{"products": [1, 8, 7]}` | `eliminados` con los ids que estaban y `no_encontrados` con los demás | Verificado en vivo | Correcta |
+| T-20 | `POST /order/add-products/{id}` con un `id_product` que no existe junto a uno válido | 404 "Los productos [id] no existen" y no se agrega ninguno | Sin ejecutar | Pendiente |
 
 ---
 
@@ -517,6 +519,7 @@ Las pruebas se hicieron de forma manual, con Postman, `curl` y el navegador, con
 | 2026-12-06 | Sumar las unidades al agregar un producto que ya está en el pedido | Clave primaria `(order_id, product_id)` y `ON DUPLICATE KEY UPDATE units = units + VALUES(units)` | Cada `POST` repetido incrementa las unidades |
 | 2026-12-06 | Borrar un pedido eliminando antes sus filas de `order_products` | La clave foránea impide borrar el pedido mientras tenga productos. Ambos `DELETE` van en una transacción | `DELETE /order/{id}` deja la base consistente |
 | 2026-12-06 | Quitar productos de un pedido indicando cuáles se eliminaron y cuáles no estaban | Un id que no está en el pedido no es un error de MySQL, pero el cliente debe saberlo | `DELETE /order/{id}/products` devuelve `eliminados` y `no_encontrados` |
+| 2026-12-06 | Comprobar en el servicio que los productos existan antes de agregarlos a un pedido | Sin la comprobación, MySQL rechaza el id inexistente por la clave foránea (error 1452) y la API respondía 500. Una sola consulta con `IN` valida toda la lista antes de insertar | `POST /order/add-products/{id}` responde 404 con los ids que no existen y no agrega ninguno |
 
 ### 8.3. Problemas y limitaciones
 
@@ -526,6 +529,7 @@ Las pruebas se hicieron de forma manual, con Postman, `curl` y el navegador, con
 - **`payment_confirmed` al quitar productos:** la regla se valida solo cuando se envía `payment_confirmed: true` en `PUT /order/{id}`. Si después se quitan todos los productos con `DELETE /order/{id}/products`, el pedido queda confirmado sin productos. **(IMPLEMENTADO)**
 - **Columna `created_date`:** `POST /orders` la rellena. El `CREATE TABLE` de `tests/queries.sql` ya la incluye; una base creada antes de la versión 0.0.4 necesita el `ALTER TABLE` de la sección 5.3. **(CORREGIDO)**
 - **Respuesta de `POST /orders`:** devuelve el pedido completo dentro del campo `id`, no solo el número. **(IMPLEMENTADO)**
+- **Falta `rollback()` en `post_products_to_order`:** si MySQL falla a mitad del `executemany`, la conexión compartida puede quedar con filas sin confirmar que guardaría el siguiente `commit()`. Las demás funciones de pedidos sí lo hacen. **(PENDIENTE)**
 - **Respuesta de `POST /order/add-products/{id}`:** muestra los productos enviados en esa petición, no el total acumulado en el pedido.
 - **Claves del body:** los nombres distinguen mayúsculas (`facturation_date`, no `facturation_Date`) y Pydantic ignora sin avisar las claves desconocidas (por ejemplo `cliente` en vez de `client`). **(CORREGIDO)**
 - **Pruebas en vivo de productos:** el `POST`, `PUT` y `DELETE` de productos ya se verificaron con datos reales (T-11 a T-13). **(IMPLEMENTADO)**
@@ -598,7 +602,7 @@ La API cumple el objetivo de gestionar productos y pedidos con MySQL: ambos tien
 |---|---|---|---|
 | 0.0.1 | 2026-12-05 | Bertha I. Garrastacho Reyes | Routers, modelos, servicio y acceso a BD para productos (`GET /products`) y estructura de pedidos. Plantilla `.env.example`. Corrección de credenciales de MySQL. Reglas de `.gitignore` para datos de Docker, claves y archivos de macOS/JetBrains. |
 | 0.0.3 | 2026-12-05 | Bertha I. Garrastacho Reyes | Endpoints de productos (`GET /product/{id}`, `POST`, `PUT` y `DELETE`) con modelo `ProductCreate`. Endpoints de pedidos (`GET /orders`, `GET /order/{id}`, `POST /order/{id}`). Separación de `database_products.py` y `database_orders.py`. Consultas de referencia y datos de prueba en `tests/queries.sql`. Configuración de depuración en `.vscode/launch.json`. |
-| 0.0.4 | 2026-12-06 | Bertha I. Garrastacho Reyes | Renombre de módulos con prefijos `model_`, `routes_` y `services_`. Pedidos: `POST /orders` (pedido vacío), `PUT /order/{id}` (con la regla de `payment_confirmed`), `DELETE /order/{id}` y `DELETE /order/{id}/products`; el alta de productos pasa a `POST /order/add-products/{id}`. Columna `created_date` en `orders`. Compatibilidad con Python 3.9 (`Optional`). |
+| 0.0.4 | 2026-12-06 | Bertha I. Garrastacho Reyes | Renombre de módulos con prefijos `model_`, `routes_` y `services_`. Pedidos: `POST /orders` (pedido vacío), `PUT /order/{id}` (con la regla de `payment_confirmed`), `DELETE /order/{id}` y `DELETE /order/{id}/products`; el alta de productos pasa a `POST /order/add-products/{id}` y comprueba que los productos existan. Columna `created_date` en `orders`. Compatibilidad con Python 3.9 (`Optional`). |
 
 ---
 
