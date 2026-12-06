@@ -1,5 +1,8 @@
-from config.connections import DatabaseConnection
 from typing import List
+
+from config.connections import DatabaseConnection
+from models.model_order import OrderCreate, OrderUpdate
+from datetime import datetime
 
 def get_order_list(myphBD: DatabaseConnection):
     mydbConnection = myphBD.get_db_connection()
@@ -17,15 +20,15 @@ def get_order_list(myphBD: DatabaseConnection):
     finally:
         cursor.close()
 
-def order_exists(myphBD: DatabaseConnection, order_id: int) -> bool:
+def order_exists(myphBD: DatabaseConnection, id: int) -> bool:
     cursor = myphBD.get_db_connection().cursor(dictionary=True)
     try:
-        cursor.execute("SELECT 1 FROM orders WHERE id = %s", (order_id,))
+        cursor.execute("SELECT 1 FROM orders WHERE id = %s", (id,))
         return cursor.fetchone() is not None
     finally:
         cursor.close()
 
-def post_products_to_order(myphBD: DatabaseConnection, order_id: int, products):
+def post_products_to_order(myphBD: DatabaseConnection, id: int, products):
     conn = myphBD.get_db_connection()
     cursor = conn.cursor()
     try:
@@ -33,13 +36,27 @@ def post_products_to_order(myphBD: DatabaseConnection, order_id: int, products):
             INSERT INTO order_products (order_id, product_id, units)
             VALUES (%s, %s, %s)
             ON DUPLICATE KEY UPDATE units = units + VALUES(units)
-        """, [(order_id, p.id_product, p.units) for p in products])
+        """, [(id, p.id_product, p.units) for p in products])
         conn.commit()
     finally:
         cursor.close()
 
+def post_del_products_to_order(myphBD: DatabaseConnection, id: int, products: List[int]):
+    conn = myphBD.get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.executemany("""
+            DELETE FROM order_products
+            WHERE order_id = %s AND product_id = %s
+        """, [(id, product_id) for product_id in products])
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cursor.close()
 
-def get_order_by_id(myphBD: DatabaseConnection, order_id: int):
+def get_order_by_id(myphBD: DatabaseConnection, id: int):
     cursor = myphBD.get_db_connection().cursor(dictionary=True)
     try:
         cursor.execute("""
@@ -50,9 +67,57 @@ def get_order_by_id(myphBD: DatabaseConnection, order_id: int):
             LEFT JOIN products p ON p.id = op.product_id
             WHERE o.id = %s
             ORDER BY p.id;
-        """, (order_id,))
+        """, (id,))
         return cursor.fetchall()
     finally:
         cursor.close()
 
+def post_new_order(myphBD: DatabaseConnection, order: OrderCreate):
+    conn = myphBD.get_db_connection()
+    cursor = conn.cursor()
+    try: 
+        cursor.execute("""
+            INSERT INTO orders (client, created_date, facturation_date, payment_confirmed)
+            VALUES (%s, %s, %s, %s)
+            """, (order.client, datetime.now(), datetime.now(), False))
+        order_id = cursor.lastrowid
+
+        conn.commit()
+        return order_id
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cursor.close()
+
+def put_order_by_id(myphBD: DatabaseConnection, id: int, cambios: OrderUpdate):
+    conn = myphBD.get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("""
+            UPDATE orders
+            SET client = COALESCE(%s, client),
+                facturation_date = COALESCE(%s, facturation_date),
+                payment_confirmed = COALESCE(%s, payment_confirmed)
+            WHERE id = %s
+        """, (cambios.client, cambios.facturation_date, cambios.payment_confirmed, id))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cursor.close()
+
+def delete_order_by_id(myphBD: DatabaseConnection, id: int):
+    conn = myphBD.get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("DELETE FROM order_products WHERE order_id = %s", (id,))
+        cursor.execute("DELETE FROM orders WHERE id = %s", (id,))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        cursor.close()
 

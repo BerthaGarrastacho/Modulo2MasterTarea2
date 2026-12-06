@@ -1,5 +1,5 @@
 from config.connections import DatabaseConnection
-from models.product import Product, ProductCreate 
+from models.model_product import Product, ProductCreate 
 
 def get_product_list(myphBD: DatabaseConnection):
     mydbConnection = myphBD.get_db_connection()
