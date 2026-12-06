@@ -71,9 +71,9 @@ def update_order_by_id(myphBD, id: int, cambios: OrderUpdate):
         if not tiene_productos:
             raise HTTPException(status_code=409,
                 detail="No se puede confirmar un pedido sin productos")
-    return database_orders.put_order_by_id(myphBD, id, datos)
+    return database_orders.put_order_by_id(myphBD, id, cambios)
 
 def delete_order_by_id(myphBD: DatabaseConnection, id: int):
     if not database_orders.order_exists(myphBD, id):
         raise HTTPException(status_code=404, detail="Pedido no encontrado")
-    return database_orders.put_order_by_id(myphBD, id)
+    return database_orders.delete_order_by_id(myphBD, id)

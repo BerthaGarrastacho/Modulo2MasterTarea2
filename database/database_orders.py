@@ -1,5 +1,5 @@
 from config.connections import DatabaseConnection
-from models.model_order import Order, OrderCreate
+from models.model_order import OrderCreate, OrderUpdate
 from datetime import datetime
 
 def get_order_list(myphBD: DatabaseConnection):
@@ -73,19 +73,34 @@ def post_new_order(myphBD: DatabaseConnection, order: OrderCreate):
     finally:
         cursor.close()
 
-def put_order_by_id(myphBD: DatabaseConnection, id: int, order: Order):
-    cursor = myphBD.get_db_connection().cursor(dictionary=True)
+def put_order_by_id(myphBD: DatabaseConnection, id: int, cambios: OrderUpdate):
+    conn = myphBD.get_db_connection()
+    cursor = conn.cursor()
     try:
-            cursor.execute(""" """)
-            cursor.commit()
+        cursor.execute("""
+            UPDATE orders
+            SET client = COALESCE(%s, client),
+                facturation_date = COALESCE(%s, facturation_date),
+                payment_confirmed = COALESCE(%s, payment_confirmed)
+            WHERE id = %s
+        """, (cambios.client, cambios.facturation_date, cambios.payment_confirmed, id))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         cursor.close()
 
 def delete_order_by_id(myphBD: DatabaseConnection, id: int):
-    cursor = myphBD.get_db_connection().cursor(dictionary=True)
+    conn = myphBD.get_db_connection()
+    cursor = conn.cursor()
     try:
-            cursor.execute(""" """)
-            cursor.commit()
+        cursor.execute("DELETE FROM order_products WHERE order_id = %s", (id,))
+        cursor.execute("DELETE FROM orders WHERE id = %s", (id,))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         cursor.close()
 

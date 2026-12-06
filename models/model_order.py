@@ -5,7 +5,7 @@ from datetime import datetime
 
 class Order(BaseModel):
     client: str = Field(min_length=1, max_length=500, default="@Jhon Doe")
-    created_Date: datetime
+    created_date: datetime
     facturation_date: datetime 
     payment_confirmed: bool = False
     products: List[Product] = Field(min_length=1)
@@ -15,7 +15,6 @@ class OrderCreate(BaseModel):
 
 class OrderUpdate(BaseModel):
     client: Optional[str] = Field(default=None, min_length=1, max_length=500)
-    created_date: datetime
     facturation_date: Optional[datetime] = None
     payment_confirmed: Optional[bool] = None
 
