@@ -1,7 +1,7 @@
 import os
-from pathlib import Path
-
 import mysql.connector
+from pathlib import Path
+from functools import lru_cache
 from dotenv import load_dotenv
 
 # Lee el .env de la raíz del proyecto, sin importar desde dónde se ejecute el servicio
@@ -30,3 +30,7 @@ class DatabaseConnection:
                 port=int(os.environ["DB_PORT"]),
             )
         return self.mydb
+
+@lru_cache
+def get_database() -> DatabaseConnection:
+    return DatabaseConnection()

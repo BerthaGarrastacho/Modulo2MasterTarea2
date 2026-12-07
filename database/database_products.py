@@ -1,7 +1,7 @@
-from config.connections import DatabaseConnection
+from config.connections import DatabaseConnection, get_database
 from models.model_product import Product, ProductCreate 
 
-def get_product_list(myphBD: DatabaseConnection):
+def get_product_list(myphBD: DatabaseConnection = get_database()):
     mydbConnection = myphBD.get_db_connection()
     cursor = mydbConnection.cursor(dictionary=True)
     try:
@@ -14,7 +14,7 @@ def get_product_list(myphBD: DatabaseConnection):
     finally:
         cursor.close()
 
-def get_product_by_id(myphBD: DatabaseConnection, id: int):
+def get_product_by_id(id: int, myphBD: DatabaseConnection = get_database()):
     mydbConnection = myphBD.get_db_connection()
     cursor = mydbConnection.cursor(dictionary=True)
     try:
@@ -27,7 +27,7 @@ def get_product_by_id(myphBD: DatabaseConnection, id: int):
     finally:
         cursor.close()
 
-def get_existing_product_ids(myphBD: DatabaseConnection, ids):
+def get_existing_product_ids(ids, myphBD: DatabaseConnection = get_database()):
     mydbConnection = myphBD.get_db_connection()
     cursor = mydbConnection.cursor()
     try:
@@ -37,7 +37,7 @@ def get_existing_product_ids(myphBD: DatabaseConnection, ids):
     finally:
         cursor.close()
 
-def post_new_product(myphBD: DatabaseConnection, producto: ProductCreate):
+def post_new_product(producto: ProductCreate, myphBD: DatabaseConnection = get_database()):
     mydbConnection = myphBD.get_db_connection()
     cursor = mydbConnection.cursor(dictionary=True)
     try:
@@ -49,8 +49,8 @@ def post_new_product(myphBD: DatabaseConnection, producto: ProductCreate):
     finally:
         cursor.close()
 
-def put_product_by_id(myphBD: DatabaseConnection, producto: ProductCreate, id: int):
-    existente = get_product_by_id(myphBD, id)
+def put_product_by_id(producto: ProductCreate, id: int, myphBD: DatabaseConnection = get_database()):
+    existente = get_product_by_id(id)
     if existente is None:
         return None
     mydbConnection = myphBD.get_db_connection()
@@ -63,12 +63,12 @@ def put_product_by_id(myphBD: DatabaseConnection, producto: ProductCreate, id: i
         """, (producto.name, producto.description, producto.units,
               producto.stock, producto.price, id))
         mydbConnection.commit()
-        return get_product_by_id(myphBD, id)
+        return get_product_by_id(id)
     finally:
         cursor.close()
 
-def delete_product_by_id(myphBD: DatabaseConnection, id: int):
-    producto = get_product_by_id(myphBD, id)
+def delete_product_by_id(id: int, myphBD: DatabaseConnection = get_database()):
+    producto = get_product_by_id(id)
     if producto is None:
         return None
     mydbConnection = myphBD.get_db_connection()
