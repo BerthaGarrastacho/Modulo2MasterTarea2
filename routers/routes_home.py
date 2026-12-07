@@ -1,7 +1,48 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from fastapi.responses import HTMLResponse
 
+from database.cache.cache_orders import LinkedList, OrdersLinkedList, get_cache_orders
+from database.cache.cache_products import ProductsBSTreeTest
+
 router = APIRouter(tags=["Home"])
+
+
+@router.get("/test")
+def get_test(llist: OrdersLinkedList = Depends(get_cache_orders)):
+    return llist.pedidos
+
+@router.get("/test2")
+def get_test_lista():
+    llist = LinkedList()
+    # llist.addToPosition("A", 0)
+    # llist.addToPosition("B", 1)
+    # llist.addToPosition("C", 2)
+    # llist.addToPosition("D", 0)
+    # # print(llist.head)
+    # llist.addToPosition("E", 1)
+    # # print(llist.head)
+    # llist.addToPosition("F", 4)
+    # print(llist.head)
+    # llist.get_on_position(0)
+    return llist.get_on_position(0)
+    # return llist
+
+@router.get("/test3")
+def get_test_tree():
+    arbol = ProductsBSTreeTest()
+    arbol.addToTree(9)
+    arbol.addToTree(5)
+    arbol.addToTree(10)
+    arbol.addToTree(4)
+    # arbol.addToTree(7)
+    # arbol.addToTree(2)
+    # arbol.addToTree(6)
+    # arbol.addToTree(8)
+    # arbol.addToTree(1)
+    # arbol.addToTree(3)
+    
+    return arbol.search_node(10)
+
 
 @router.get("/")
 def get_home():

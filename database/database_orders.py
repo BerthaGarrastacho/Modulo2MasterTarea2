@@ -1,9 +1,9 @@
 from typing import List
-from config.connections import DatabaseConnection
+from config.connections import DatabaseConnection, get_database
 from models.model_order import OrderCreate, OrderUpdate
 from datetime import datetime
 
-def get_order_list(myphBD: DatabaseConnection):
+def get_order_list(myphBD: DatabaseConnection = get_database()):
     mydbConnection = myphBD.get_db_connection()
     cursor = mydbConnection.cursor(dictionary=True)
     try:
@@ -19,7 +19,7 @@ def get_order_list(myphBD: DatabaseConnection):
     finally:
         cursor.close()
 
-def order_exists(myphBD: DatabaseConnection, id: int) -> bool:
+def order_exists(id: int, myphBD: DatabaseConnection = get_database()) -> bool:
     cursor = myphBD.get_db_connection().cursor(dictionary=True)
     try:
         cursor.execute("SELECT 1 FROM orders WHERE id = %s", (id,))
@@ -27,7 +27,7 @@ def order_exists(myphBD: DatabaseConnection, id: int) -> bool:
     finally:
         cursor.close()
 
-def post_products_to_order(myphBD: DatabaseConnection, id: int, products):
+def post_products_to_order(id: int, products, myphBD: DatabaseConnection = get_database()):
     conn = myphBD.get_db_connection()
     cursor = conn.cursor()
     try:
@@ -40,7 +40,7 @@ def post_products_to_order(myphBD: DatabaseConnection, id: int, products):
     finally:
         cursor.close()
 
-def post_del_products_to_order(myphBD: DatabaseConnection, id: int, products: List[int]):
+def post_del_products_to_order(id: int, products: List[int], myphBD: DatabaseConnection = get_database()):
     conn = myphBD.get_db_connection()
     cursor = conn.cursor()
     try:
@@ -55,7 +55,7 @@ def post_del_products_to_order(myphBD: DatabaseConnection, id: int, products: Li
     finally:
         cursor.close()
 
-def get_order_by_id(myphBD: DatabaseConnection, id: int):
+def get_order_by_id(id: int, myphBD: DatabaseConnection = get_database()):
     cursor = myphBD.get_db_connection().cursor(dictionary=True)
     try:
         cursor.execute("""
@@ -71,7 +71,7 @@ def get_order_by_id(myphBD: DatabaseConnection, id: int):
     finally:
         cursor.close()
 
-def post_new_order(myphBD: DatabaseConnection, order: OrderCreate):
+def post_new_order(order: OrderCreate, myphBD: DatabaseConnection = get_database()):
     conn = myphBD.get_db_connection()
     cursor = conn.cursor()
     try: 
@@ -89,7 +89,7 @@ def post_new_order(myphBD: DatabaseConnection, order: OrderCreate):
     finally:
         cursor.close()
 
-def put_order_by_id(myphBD: DatabaseConnection, id: int, cambios: OrderUpdate):
+def put_order_by_id(id: int, cambios: OrderUpdate, myphBD: DatabaseConnection = get_database()):
     conn = myphBD.get_db_connection()
     cursor = conn.cursor()
     try:
@@ -107,7 +107,7 @@ def put_order_by_id(myphBD: DatabaseConnection, id: int, cambios: OrderUpdate):
     finally:
         cursor.close()
 
-def delete_order_by_id(myphBD: DatabaseConnection, id: int):
+def delete_order_by_id(id: int, myphBD: DatabaseConnection = get_database()):
     conn = myphBD.get_db_connection()
     cursor = conn.cursor()
     try:
