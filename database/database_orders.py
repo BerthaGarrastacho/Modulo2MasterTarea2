@@ -8,8 +8,8 @@ def get_order_list(myphBD: DatabaseConnection = get_database()):
     cursor = mydbConnection.cursor(dictionary=True)
     try:
         cursor.execute("""
-            SELECT o.id, o.client, o.facturation_date, o.payment_confirmed,
-                op.product_id, p.name, p.price, op.units
+            SELECT o.id, o.client, o.created_date, o.facturation_date, o.payment_confirmed,
+                op.product_id, p.name, p.description, p.stock, p.price, op.units
             FROM orders o
             LEFT JOIN order_products op ON op.order_id = o.id
             LEFT JOIN products p ON p.id = op.product_id

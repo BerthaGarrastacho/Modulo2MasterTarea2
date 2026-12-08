@@ -5,7 +5,7 @@ router = APIRouter(tags=["linked_list"])
 
 @router.get("/test")
 def get_test(list: OrdersLinkedList = Depends(get_cache_orders)):
-    return list.pedidos
+    return list
 
 @router.get("/test2")
 def get_test_lista():

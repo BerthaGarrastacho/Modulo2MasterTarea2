@@ -4,11 +4,12 @@ from models.model_product import Product
 from datetime import datetime
 
 class Order(BaseModel):
+    id: int
     client: str = Field(min_length=1, max_length=500, default="@Jhon Doe")
     created_date: datetime
-    facturation_date: datetime 
+    facturation_date: Optional[datetime] = None
     payment_confirmed: bool = False
-    products: List[Product] = Field(min_length=1)
+    products: List[Product] = Field(default_factory=list)
 
 class OrderCreate(BaseModel):
     client: str = Field(min_length=1, max_length=500)

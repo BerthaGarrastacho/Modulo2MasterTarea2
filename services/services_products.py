@@ -1,7 +1,7 @@
 
 from fastapi import HTTPException
 from database.cache.cache_products import ProductsBSTree, get_cache_products, reset_cache_tree
-from models.model_product import Product, ProductCreate
+from models.model_product import ProductCreate
 from database import database_products
 
 def get_products():

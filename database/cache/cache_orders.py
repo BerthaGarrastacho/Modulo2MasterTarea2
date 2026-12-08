@@ -1,6 +1,7 @@
 
 from functools import lru_cache
 
+from fastapi import HTTPException
 from services import services_orders as order_service
 from models.model_order import Order
 
@@ -34,6 +35,19 @@ class OrdersLinkedList():
         self.size += 1
         return order.id
 
+    def append(self, order: Order) -> int:
+        return self.add(self.size, order)
+
+    def update(self, order_id: int, cambios: dict) -> bool:
+        actual = self.head
+        while actual is not None:
+            if actual.value.id == order_id:
+                for campo, valor in cambios.items():
+                    setattr(actual.value, campo, valor)
+                return True
+            actual = actual.next
+        return False
+
     def remove(self, position: int) -> Order:
         if position < 0 or position >= self.size:
             raise IndexError("Posición fuera de rango")
@@ -49,6 +63,27 @@ class OrdersLinkedList():
             actual.next = actual.next.next
         self.size -= 1
         return valor
+
+
+    def get_order_index(self, id: int):
+        found = False
+        actual = self.head
+
+        position = 0
+        while not found and position < self.size:
+            if actual.value.id == id:
+                found = True
+            else:
+                position += 1
+                actual = actual.next 
+            
+        if not found:
+            raise HTTPException(status_code=404, detail="ID not exist")
+
+        return position
+        
+    def remove_order(self, id: int) -> Order:
+        return self.remove(self.get_order_index(id))
 
     def get(self, position: int) -> Order:
         if position < 0 or position >= self.size:
