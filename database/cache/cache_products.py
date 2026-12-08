@@ -1,11 +1,9 @@
 
+import random
 from functools import lru_cache
 
+from database.database_products import get_product_list
 from models.model_product import Product
-
-@lru_cache
-def get_cache_products():
-    return ProductsBSTree()
 
 class NodeTree():
     def __init__(self, value, left = None, right = None):
@@ -44,6 +42,21 @@ class ProductsBSTree():
                 node.right = self._agregar(node.right, product)
         return node
 
+cache_tree: ProductsBSTree = None
+
+def get_cache_products():
+    global cache_tree
+    if cache_tree is None:
+        reset_cache_tree()
+    return cache_tree
+
+def reset_cache_tree():
+    global cache_tree
+    cache_tree = ProductsBSTree()
+    products = get_product_list()
+    random.shuffle(products)
+    for product in products:
+        cache_tree.add(product)
 
 
 #  Testing
@@ -95,6 +108,4 @@ class ProductsBSTree():
     #         else:
     #             return self.search(node.right, value)
 
-
-        
 

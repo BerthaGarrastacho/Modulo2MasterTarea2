@@ -19,9 +19,9 @@ def get_product_by_id(id: int):
 
 @router.post("/products")
 def post_product(producto: ProductCreate):
-    new_id = product_service.add_new_product(producto)
+    nuevo = product_service.add_new_product(producto)
     return JSONResponse (
-        content={"message": "producto agregado", "id": new_id},
+        content={"message": "producto agregado", "id": nuevo.id},
         status_code=201
     )
 
