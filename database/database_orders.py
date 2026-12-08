@@ -80,7 +80,6 @@ def post_new_order(order: OrderCreate, myphBD: DatabaseConnection = get_database
             VALUES (%s, %s, %s, %s)
             """, (order.client, datetime.now(), datetime.now(), False))
         order_id = cursor.lastrowid
-
         conn.commit()
         return order_id
     except Exception:

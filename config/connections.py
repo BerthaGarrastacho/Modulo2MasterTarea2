@@ -9,10 +9,8 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 VARIABLES_REQUERIDAS = ["DB_HOST", "DB_USER", "DB_PASS", "DB_NAME", "DB_PORT"]
 
-
 class DatabaseConnection:
     def __init__(self):
-        # Falla al iniciar, con un mensaje claro, si falta alguna variable en .env
         faltantes = [v for v in VARIABLES_REQUERIDAS if not os.getenv(v)]
         if faltantes:
             raise RuntimeError(

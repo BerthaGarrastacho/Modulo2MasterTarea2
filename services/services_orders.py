@@ -6,7 +6,6 @@ from database.cache.cache_orders import OrdersLinkedList, get_cache_orders
 from datetime import datetime
 from typing import List
 
-
 def get_orders() -> List[Order]:
     pedidos = database_orders.get_order_list()
     orders = {}
@@ -73,8 +72,6 @@ def delete_order_by_id(id: int, orders_linked_list: OrdersLinkedList = get_cache
     resultado = database_orders.delete_order_by_id(id)
     orders_linked_list.remove(position)
     return resultado
-
-
 
 def add_products_to_order(order_id: int, products):
     if not database_orders.order_exists(order_id):

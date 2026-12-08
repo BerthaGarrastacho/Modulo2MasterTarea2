@@ -1,8 +1,7 @@
 from fastapi import APIRouter, HTTPException
-from models.model_product import ProductCreate, Product
+from models.model_product import ProductCreate
 from fastapi.responses import JSONResponse
 from services import services_products as product_service
-
 
 router = APIRouter( tags=["Products"])
 
