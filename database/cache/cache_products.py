@@ -1,11 +1,7 @@
 
-from functools import lru_cache
-
+import random
+from database.database_products import get_product_list
 from models.model_product import Product
-
-@lru_cache
-def get_cache_products():
-    return ProductsBSTree()
 
 class NodeTree():
     def __init__(self, value, left = None, right = None):
@@ -44,57 +40,18 @@ class ProductsBSTree():
                 node.right = self._agregar(node.right, product)
         return node
 
+cache_tree: ProductsBSTree = None
 
+def get_cache_products():
+    global cache_tree
+    if cache_tree is None:
+        reset_cache_tree()
+    return cache_tree
 
-#  Testing
-# class ProductsBSTreeTest:
-#     def __init__(self):
-#         self.root = None
-
-    # def addToTree(self, value) -> None:
-    #     if self.root == None:
-    #         self.root = NodeTree(value)
-    #     else:
-    #         self.add(self.root, value)
-
-    # def add(self, node, value):
-    #     if node is None:
-    #         node = NodeTree(value)
-    #         return node
-
-    #     if node.value > value:
-    #         new_node = self.add(node.left, value)
-    #         if (node.left is None):
-    #             node.left = new_node
-
-    #     if node.value < value:
-    #         new_node = self.add(node.right, value) 
-    #         if (node.right is None):
-    #             node.right = new_node
-
-
-    # def search_node(self, value):
-    #     if self.root == None:
-    #         return "Node Not Found / lista vacia"
-    #     else:
-    #         return self.search(self.root, value)
-
-    # def search(self, node: NodeTree, value):
-    #     if node.value == value:
-    #         return node
-       
-    #     if node.value > value:
-    #         if node.left is None:
-    #             return "Node Not Found"
-    #         else:
-    #             return self.search(node.left, value)
-        
-    #     if node.value < value:
-    #         if node.right is None:
-    #             return "Node Not Found"
-    #         else:
-    #             return self.search(node.right, value)
-
-
-        
-
+def reset_cache_tree():
+    global cache_tree
+    cache_tree = ProductsBSTree()
+    products = get_product_list()
+    random.shuffle(products)
+    for product in products:
+        cache_tree.add(product)

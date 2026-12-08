@@ -1,0 +1,400 @@
+{
+  "info": {
+    "_postman_id": "f4e3009c-0123-4d4b-8e40-38d704c55c43",
+    "name": "Store-Requests",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "29660368"
+  },
+  "item": [
+    {
+      "name": "Get Product List",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5001/products",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5001",
+          "path": [
+            "products"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Product by ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5001/product/22",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5001",
+          "path": [
+            "product",
+            "22"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Post Product",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"name\": \"Galleta de vainilla Oso Pardo\",\n    \"description\": \"Galleta de especial de chocolate con leche\",\n    \"units\": 50,\n    \"stock\": 900,\n    \"price\": 10.00\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5001/products",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5001",
+          "path": [
+            "products"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Put Product By ID",
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"name\": \"Elfo\",\n    \"description\": \"Ornamento de Elfo\",\n    \"units\": 1,\n    \"stock\": 50,\n    \"price\": 6.99\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5001/product/22",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5001",
+          "path": [
+            "product",
+            "22"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Delete Product By ID",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5001/product/20",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5001",
+          "path": [
+            "product",
+            "20"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Order List",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5001/orders",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5001",
+          "path": [
+            "orders"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Post Order",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"client\": \"Emilio Delgado\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5001/orders",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5001",
+          "path": [
+            "orders"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get Order By ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5001/order/17",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5001",
+          "path": [
+            "order",
+            "17"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Put Order By ID",
+      "request": {
+        "method": "PUT",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"client\": \"Paloma Cuesta\",\n    \"facturation_date\": \"2026-11-02T14:24:43+01:00\",\n    \"payment_confirmed\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5001/order/17",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5001",
+          "path": [
+            "order",
+            "17"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Delete Order By ID",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"id\":2,\n    \"name\": \"Elfo\",\n    \"description\": \"Ornamento de Elfo\",\n    \"units\": 1,\n    \"stock\": 50,\n    \"price\": 6.99\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5001/order/18",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5001",
+          "path": [
+            "order",
+            "18"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Post Add products to order",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "// // Test Listado de produsctos a agregar todo OK\n{\n    \"products\": [\n        {\n            \"id_product\": 5,\n            \"units\": 2\n        },\n        {\n            \"id_product\": 6,\n            \"units\": 10\n        },\n        {\n            \"id_product\": 7,\n            \"units\": 1\n        }\n    ]\n}\n// // Test Listado de productos a agregar con uno que no existe\n// {\n//     \"products\": [\n//         {\n//             \"id_product\": 5,\n//             \"units\": 2\n//         },\n//         {\n//             \"id_product\": 6,\n//             \"units\": 10\n//         },\n//         {\n//             \"id_product\": 7,\n//             \"units\": 1\n//         },\n//         {\n//             \"id_product\": 15,\n//             \"units\": 1\n//         }\n//     ]\n// }\n// // Test Listado de productos a agregar ninguno existe\n// {\n//     \"products\": [\n//         {\n//             \"id_product\": 12,\n//             \"units\": 2\n//         },\n//         {\n//             \"id_product\": 18,\n//             \"units\": 10\n//         },\n//         {\n//             \"id_product\": 50,\n//             \"units\": 1\n//         }\n//     ]\n// }\n",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5001/order/add-products/17",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5001",
+          "path": [
+            "order",
+            "add-products",
+            "17"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Post delete products to order",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "// Test todo OK\n// {\n//     \"products\": [3, 5]\n// }\n// Test todo NOT FOUND\n// {\n//     \"products\": [1, 8]\n// }\n// Test todo varios OK y NOT FOUND\n// {\n//     \"products\": [1, 8, 7]\n// }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://127.0.0.1:5001/order/17/products",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5001",
+          "path": [
+            "order",
+            "17",
+            "products"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "get all linked list",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5001/view-linked-list",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5001",
+          "path": [
+            "view-linked-list"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "get all tree",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://127.0.0.1:5001/view-tree",
+          "protocol": "http",
+          "host": [
+            "127",
+            "0",
+            "0",
+            "1"
+          ],
+          "port": "5001",
+          "path": [
+            "view-tree"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

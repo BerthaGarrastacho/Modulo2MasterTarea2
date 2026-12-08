@@ -10,7 +10,7 @@ def get_product_list(myphBD: DatabaseConnection = get_database()):
             FROM products p
             ORDER BY p.id;
         """)
-        return cursor.fetchall()
+        return [Product(**fila) for fila in cursor.fetchall()]
     finally:
         cursor.close()
 
@@ -37,7 +37,7 @@ def get_existing_product_ids(ids, myphBD: DatabaseConnection = get_database()):
     finally:
         cursor.close()
 
-def post_new_product(producto: ProductCreate, myphBD: DatabaseConnection = get_database()):
+def post_new_product(producto: ProductCreate, myphBD: DatabaseConnection = get_database()) -> Product:
     mydbConnection = myphBD.get_db_connection()
     cursor = mydbConnection.cursor(dictionary=True)
     try:
@@ -45,9 +45,11 @@ def post_new_product(producto: ProductCreate, myphBD: DatabaseConnection = get_d
         INSERT INTO products (name, description, units, stock, price)
             VALUES (%s, %s, %s, %s, %s)
         """, (producto.name, producto.description, producto.units, producto.stock, producto.price))
-        return cursor.lastrowid
+        mydbConnection.commit()
+        nuevo_id = cursor.lastrowid
     finally:
         cursor.close()
+    return Product(id=nuevo_id, **producto.model_dump())
 
 def put_product_by_id(producto: ProductCreate, id: int, myphBD: DatabaseConnection = get_database()):
     existente = get_product_by_id(id)
